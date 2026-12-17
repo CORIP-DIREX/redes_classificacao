@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Group, StickyFilters } from '../components/Filters';
+import { DataInfo, Group, Periodo, StickyFilters } from '../components/Filters';
 import { DataTable, MultiSelect, Rede, Segmented, type Col } from '../components/ui';
 import { ordenarRedes } from '../data/redes';
 import { filtrarPainel, noPeriodo, type FiltrosPainel, type Range } from '../domain/filters';
@@ -64,6 +64,8 @@ export function Painel({ ds, range, setRange, filtros, setFiltros, onClear }: Pr
     <>
       <StickyFilters ds={ds} range={range} setRange={setRange} onClear={onClear} active={active}
         summary={filtros.redes.length ? filtros.redes.join(', ') : 'Todas as redes'}>
+        <Periodo ds={ds} range={range} setRange={setRange} />
+        <DataInfo label="Atualizado até" iso={ds.fim} />
         <Group label="Rede"><MultiSelect label="Rede" options={opcoes.redes} value={filtros.redes} onChange={(redes) => set({ redes })} allLabel="Todas as redes" /></Group>
         <Group label="Rede Local Post"><MultiSelect label="Rede Local Post" options={opcoes.locais} value={filtros.locais} onChange={(locais) => set({ locais })} /></Group>
         <Group label="Tipo de mídia"><MultiSelect label="Tipo de mídia" options={opcoes.midias} value={filtros.midias} onChange={(midias) => set({ midias })} /></Group>

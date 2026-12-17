@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Rankings } from '../components/Rankings';
-import { Group, StickyFilters } from '../components/Filters';
-import { DataTable, Empty, Logo, MultiSelect, Rede, Segmented, type Col } from '../components/ui';
+import { DataInfo, Group, Periodo, StickyFilters } from '../components/Filters';
+import { DataTable, Empty, Logo, MultiSelect, Rede, type Col } from '../components/ui';
 import { filtrarPropostas, noPeriodo, type FiltrosPropostas, type Range } from '../domain/filters';
 import { addDays, fmtDate, fmtDec, fmtInt } from '../domain/format';
 import { indice, interacoes, porProposta, repercussao, soma, titulo, urlDe, type Grupo } from '../domain/metrics';
@@ -81,6 +81,7 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
     redes: ordenarRedes([...new Set(ds.posts.filter((p) => p.proposta).map((p) => p.rede))]),
     proposicoes: Object.keys(ds.propostas).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })),
     temas: [...new Set(Object.values(ds.propostas).map((p) => p.tema).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    postagens: [...new Set(ds.posts.filter((p) => p.proposta).map(titulo))],
   }), [ds]);
   const base = useMemo(() => filtrarPropostas(ds, filtros), [ds, filtros]);
   const posts = useMemo(() => base.filter((p) => noPeriodo(p, range.start, range.end)), [base, range]);
@@ -94,7 +95,8 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
   const grupos = useMemo(() => porProposta(posts, ds.propostas, ds.pesos), [posts, ds]);
   const porInteracao = useMemo(() => [...grupos].sort((a, b) => (b.interacoes ?? -1) - (a.interacoes ?? -1)), [grupos]);
   const [cartoes, setCartoes] = useState(6);
-  const active = filtros.redes.length + filtros.proposicoes.length + filtros.temas.length + (filtros.projeto !== 'todos' ? 1 : 0) + (filtros.busca ? 1 : 0);
+  const active = filtros.redes.length + filtros.proposicoes.length + filtros.temas.length + filtros.projeto.length + filtros.postagens.length;
+  const primeiraData = posts.length ? posts[posts.length - 1].data : null;
 
   const colPosts: Col<Post>[] = [
     { id: 'post', label: 'Postagem', render: (p) => <span className="clamp" title={titulo(p)}><Link url={urlDe(p)}>{titulo(p)}</Link></span> },
@@ -127,11 +129,14 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
     <>
       <StickyFilters ds={ds} range={range} setRange={setRange} onClear={onClear} active={active}
         summary={filtros.redes.length ? filtros.redes.join(', ') : 'Todas as redes'}>
-        <Group label="Rede"><MultiSelect label="Rede" options={opcoes.redes} value={filtros.redes} onChange={(redes) => set({ redes })} allLabel="Todas as redes" /></Group>
+        <Periodo ds={ds} range={range} setRange={setRange} />
+        <Group label="Rede"><MultiSelect label="Rede" options={opcoes.redes} value={filtros.redes} onChange={(redes) => set({ redes })} allLabel="Todas" /></Group>
         <Group label="Proposição"><MultiSelect label="Proposição" options={opcoes.proposicoes} value={filtros.proposicoes} onChange={(proposicoes) => set({ proposicoes })} allLabel="Todas" /></Group>
-        <Group label="Tema"><MultiSelect label="Tema" options={opcoes.temas} value={filtros.temas} onChange={(temas) => set({ temas })} allLabel="Todos os temas" /></Group>
-        <Group label="Projeto?"><Segmented value={filtros.projeto} label="Publicação de projeto" options={[{ id: 'todos', label: 'Todas' }, { id: 'Sim', label: 'Sim' }, { id: 'Não', label: 'Não' }]} onChange={(projeto) => set({ projeto })} /></Group>
-        <Group label="Postagem"><input className="inp" type="search" placeholder="Buscar no texto…" aria-label="Buscar no texto da postagem" value={filtros.busca} onChange={(e) => set({ busca: e.target.value })} /></Group>
+        <DataInfo label="Início em" iso={primeiraData} />
+        <DataInfo label="Atualizado até" iso={ds.fim} />
+        <Group label="Projeto?"><MultiSelect label="Projeto?" options={['Sim', 'Não']} value={filtros.projeto} onChange={(projeto) => set({ projeto })} allLabel="Todos" /></Group>
+        <Group label="Postagem"><MultiSelect label="Postagem" options={opcoes.postagens} value={filtros.postagens} onChange={(postagens) => set({ postagens })} allLabel="Todas" /></Group>
+        <Group label="Tema" className="f-tema"><MultiSelect label="Tema" options={opcoes.temas} value={filtros.temas} onChange={(temas) => set({ temas })} allLabel="Todos" /></Group>
       </StickyFilters>
 
       <div className="stack">

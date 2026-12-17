@@ -5,7 +5,10 @@ import { extremos, interacoes, porProposta, titulo, urlDe } from '../domain/metr
 import type { Dataset, Post } from '../types';
 import { Empty, Logo, Segmented } from './ui';
 
-interface Item { id: string; titulo: string; url: string | null; sobre: string; meta: string; interacoes: number | null; visualizacoes: number | null }
+interface Item { id: string; titulo: string; url: string | null; sobre: string; meta: string; interacoes: number | null; visualizacoes: number | null; publicacao: string | null }
+
+/** publicação da proposta com mais interações que tenha endereço */
+const principal = (posts: Post[]) => [...posts].sort((a, b) => (interacoes(b) ?? -1) - (interacoes(a) ?? -1)).map(urlDe).find(Boolean) ?? null;
 
 const Card = ({ item, pos }: { item: Item; pos: number }) => (
   <li className="rk-card">
@@ -23,6 +26,11 @@ const Card = ({ item, pos }: { item: Item; pos: number }) => (
       <p className="rk-about" title={item.sobre}>{item.sobre}</p>
       <p className="rk-meta">{item.meta}</p>
     </div>
+    {item.publicacao && (
+      <a className="rk-seta" href={item.publicacao} target="_blank" rel="noopener noreferrer" title="Abrir publicação" aria-label={`Abrir publicação de ${item.titulo}`}>
+        <svg viewBox="0 0 12 12" aria-hidden><path d="M3 9 9 3M4.5 3H9v4.5" /></svg>
+      </a>
+    )}
   </li>
 );
 
@@ -39,11 +47,11 @@ export function Rankings({ ds, posts }: { ds: Dataset; posts: Post[] }) {
       ? porProposta(daRede, ds.propostas, ds.pesos).map((g) => ({
         id: g.id, titulo: g.id, url: g.info.link, sobre: g.info.ementa ?? 'Sem ementa na planilha.',
         meta: `${g.info.tema ?? 'Sem tema'} · ${fmtInt(g.posts.length)} ${g.posts.length === 1 ? 'publicação' : 'publicações'}`,
-        interacoes: g.interacoes, visualizacoes: g.visualizacoes,
+        interacoes: g.interacoes, visualizacoes: g.visualizacoes, publicacao: principal(g.posts),
       }))
       : daRede.map((p) => ({
         id: p.link, titulo: p.proposta!, url: urlDe(p), sobre: titulo(p), meta: `${fmtDate(p.data)} · ${p.midia ?? 'Tipo não informado'}`,
-        interacoes: interacoes(p), visualizacoes: p.visualizacoes,
+        interacoes: interacoes(p), visualizacoes: p.visualizacoes, publicacao: urlDe(p),
       }));
     return extremos(itens, (i) => i.interacoes, (i) => i.visualizacoes);
   }, [posts, rede, modo, ds]);
