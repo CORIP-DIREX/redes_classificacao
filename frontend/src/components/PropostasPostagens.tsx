@@ -64,6 +64,8 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
   const { n, ref, onScroll } = useRolagem(grupos.length, 15, grupos);
   const [fixa, setFixa] = useState<string | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  /** o "Recolher" da própria lista está na tela: o flutuante sai para não repetir */
+  const [nativoVisivel, setNativoVisivel] = useState(false);
   /** proposta expandida cujo resumo já saiu por cima, mas ainda tem publicações na tela */
   const rolar = () => {
     onScroll();
@@ -76,6 +78,8 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
       return abertos.has(b.dataset.id ?? '') && r.top < limite - 1 && r.bottom > limite + (b.rows[0]?.offsetHeight ?? 0);
     });
     setFixa(atual?.dataset.id ?? null);
+    const nativo = atual?.querySelector('.g-mais button')?.getBoundingClientRect();
+    setNativoVisivel(!!nativo && nativo.top < caixa.getBoundingClientRect().bottom);
   };
   useEffect(() => { setAbertos(new Set()); setFixa(null); }, [grupos]);
   useEffect(rolar, [abertos]); // eslint-disable-line
@@ -115,7 +119,7 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
             {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} aberto={abertos.has(g.id)} alternar={() => alternar(g.id)} />)}
           </table>
         </div>
-        {fixa && (
+        {fixa && !nativoVisivel && (
           <button type="button" className="g-recolher" onClick={() => recolher(fixa)} aria-label={`Recolher publicações de ${fixa}`}>
             <span aria-hidden>▴</span> Recolher
           </button>
