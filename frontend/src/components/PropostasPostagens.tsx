@@ -11,7 +11,7 @@ const MAXIMO = 100; // por proposta, na tela; a exportação leva todas
 const maiores = (posts: Post[]) => [...posts].sort((a, b) => (interacoes(b) ?? -1) - (interacoes(a) ?? -1));
 
 /** Um bloco por proposta: a linha-resumo com os totais e, abaixo, as publicações nas mesmas colunas. */
-function Bloco({ g, pos, fixo, aberto, alternar }: { g: Grupo; pos: number; fixo: boolean; aberto: boolean; alternar: () => void }) {
+function Bloco({ g, pos, fixo, rodape, aberto, alternar }: { g: Grupo; pos: number; fixo: boolean; rodape: boolean; aberto: boolean; alternar: () => void }) {
   const ordenados = useMemo(() => maiores(g.posts), [g]);
   const redes = ordenarRedes([...new Set(g.posts.map((p) => p.rede))]);
   const resto = Math.min(ordenados.length, MAXIMO) - VISIVEIS;
@@ -46,7 +46,7 @@ function Bloco({ g, pos, fixo, aberto, alternar }: { g: Grupo; pos: number; fixo
         </tr>
       ))}
       {resto > 0 && (
-        <tr className="g-mais"><td colSpan={5}>
+        <tr className={`g-mais${rodape ? ' fixo' : ''}`}><td colSpan={5}>
           <button type="button" aria-expanded={aberto} onClick={alternar}>
             {aberto ? '▴ Recolher' : `▾ Ver mais ${resto} ${resto === 1 ? 'publicação' : 'publicações'}`}
           </button>
@@ -62,40 +62,44 @@ const CABECALHO = ['Posição', 'Proposta', 'Tema', 'Ementa', 'Rede', 'Data', 'R
 /** Propostas com maior interação e suas publicações. `grupos` já vem ordenado. */
 export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: string }) {
   const { n, ref, onScroll } = useRolagem(grupos.length, 15, grupos);
-  const [fixa, setFixa] = useState<string | null>(null);
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
-  /** o "Recolher" da própria lista está na tela: o flutuante sai para não repetir */
-  const [nativoVisivel, setNativoVisivel] = useState(false);
-  /** proposta expandida cujo resumo já saiu por cima, mas ainda tem publicações na tela */
+  const [fixa, setFixa] = useState<string | null>(null);
+  const [rodape, setRodape] = useState<string | null>(null);
   const rolar = () => {
     onScroll();
     const caixa = ref.current, topo = caixa?.querySelector<HTMLTableCellElement>('thead th');
     if (!caixa || !topo) return;
     caixa.style.setProperty('--topo', `${topo.offsetHeight}px`);
     const limite = topo.getBoundingClientRect().bottom;
-    const atual = [...caixa.querySelectorAll<HTMLTableSectionElement>('tbody')].find((b) => {
+    const fundo = caixa.getBoundingClientRect().top + caixa.clientTop + caixa.clientHeight;
+    const expandidas = [...caixa.querySelectorAll<HTMLTableSectionElement>('tbody')].filter((b) => abertos.has(b.dataset.id ?? ''));
+    const alturas = (b: HTMLTableSectionElement) => [b.rows[0]?.offsetHeight ?? 0, b.rows[b.rows.length - 1]?.offsetHeight ?? 0];
+    setFixa(expandidas.find((b) => {
       const r = b.getBoundingClientRect();
-      return abertos.has(b.dataset.id ?? '') && r.top < limite - 1 && r.bottom > limite + (b.rows[0]?.offsetHeight ?? 0);
-    });
-    setFixa(atual?.dataset.id ?? null);
-    const nativo = atual?.querySelector('.g-mais button')?.getBoundingClientRect();
-    setNativoVisivel(!!nativo && nativo.top < caixa.getBoundingClientRect().bottom);
+      return r.top < limite - 1 && r.bottom > limite + alturas(b)[0];
+    })?.dataset.id ?? null);
+    setRodape(expandidas.find((b) => {
+      const r = b.getBoundingClientRect(), [resumo, ultima] = alturas(b);
+      return r.bottom > fundo + 1 && r.top + resumo + ultima < fundo;
+    })?.dataset.id ?? null);
   };
-  useEffect(() => { setAbertos(new Set()); setFixa(null); }, [grupos]);
+  useEffect(() => { setAbertos(new Set()); setFixa(null); setRodape(null); }, [grupos]);
   useEffect(rolar, [abertos]); // eslint-disable-line
   const alternar = (id: string) => setAbertos((a) => {
     const novo = new Set(a);
     if (!novo.delete(id)) novo.add(id);
     return novo;
   });
-  /** recolhe pelo botão flutuante e leva a rolagem de volta ao começo da proposta */
+  /** ao recolher com o começo da proposta fora da tela, a rolagem volta até ele */
   const recolher = (id: string) => {
     alternar(id);
     requestAnimationFrame(() => {
       const caixa = ref.current;
       const bloco = [...(caixa?.querySelectorAll('tbody') ?? [])].find((b) => b.dataset.id === id);
       const topo = caixa?.querySelector<HTMLTableCellElement>('thead th');
-      if (caixa && bloco && topo) caixa.scrollTop += bloco.getBoundingClientRect().top - topo.getBoundingClientRect().bottom;
+      if (!caixa || !bloco || !topo) return;
+      const desvio = bloco.getBoundingClientRect().top - topo.getBoundingClientRect().bottom;
+      if (desvio < 0) caixa.scrollTop += desvio;
     });
   };
   const tabela = (): Table => ({
@@ -112,18 +116,11 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
         <Exportar tabela={tabela} vazio={!grupos.length} />
       </div>
       {!grupos.length ? <Empty>Nenhuma proposta para os filtros selecionados.</Empty> : (
-        <div className="g-area">
         <div className="tbl-wrap grupos" ref={ref} onScroll={rolar} tabIndex={0}>
           <table className="tbl">
             <thead><tr><th>Proposta e publicações</th><th>Redes · data</th><th className="num">Visualizações</th><th className="num">Coment.</th><th className="num">Interações</th></tr></thead>
-            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} aberto={abertos.has(g.id)} alternar={() => alternar(g.id)} />)}
+            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} rodape={rodape === g.id} aberto={abertos.has(g.id)} alternar={() => (abertos.has(g.id) ? recolher(g.id) : alternar(g.id))} />)}
           </table>
-        </div>
-        {fixa && !nativoVisivel && (
-          <button type="button" className="g-recolher" onClick={() => recolher(fixa)} aria-label={`Recolher publicações de ${fixa}`}>
-            <span aria-hidden>▴</span> Recolher
-          </button>
-        )}
         </div>
       )}
     </>
