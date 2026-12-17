@@ -1,0 +1,10 @@
+export const ND = 'n/d';
+const int = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const dec = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+export const fmtInt = (v: number | null) => (v === null ? ND : int.format(v));
+export const fmtDec = (v: number | null) => (v === null ? ND : dec.format(v));
+export const fmtCompact = (v: number | null) => (v === null ? ND : compact.format(v));
+export const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+export const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "painel", "runtimeExecutable": ".venv/Scripts/python.exe", "runtimeArgs": ["-m", "http.server", "8770", "-d", "docs", "--bind", "127.0.0.1"], "port": 8770 }
+  ]
+}

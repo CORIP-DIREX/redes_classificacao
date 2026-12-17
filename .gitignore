@@ -1,0 +1,10 @@
+src/credentials.json
+.env
+*.json.key
+cache/
+docs/dados/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+frontend/node_modules/
