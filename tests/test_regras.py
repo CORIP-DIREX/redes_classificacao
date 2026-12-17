@@ -33,4 +33,11 @@ def test_duplicada_vence_a_mais_completa_e_conta_fica_de_fora():
     ], inicio="")
     assert [p["curtidas"] for p in dados["posts"]] == [5]
     assert dados["posts"][0]["rede"] == "X"
-    assert dados["relatorio"] == {"duplicadas": 1, "linhas_de_conta": 1, "sem_data": 0}
+    assert dados["relatorio"] == {"duplicadas": 1, "linhas_de_conta": 1, "sem_data": 0, "multiplos": 0}
+
+
+def test_proposta_multiplos_fica_de_fora():
+    dados = transformar.fn([linha(proposta="Múltiplos"), linha(link="https://x.com/a/2", proposta="PL 1/2026")], inicio="")
+    assert [p["proposta"] for p in dados["posts"]] == ["PL 1/2026"]
+    assert list(dados["propostas"]) == ["PL 1/2026"]
+    assert dados["relatorio"]["multiplos"] == 1

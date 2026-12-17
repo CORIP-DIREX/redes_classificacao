@@ -14,6 +14,8 @@ NUMERICAS = ("visualizacoes", "compartilhamentos", "comentarios", "curtidas",
 _RE_EXTENSO = re.compile(r"^(\d{1,2}) de ([a-zç]+) de (\d{4})$", re.IGNORECASE)
 _RE_MILHAR = re.compile(r"^-?\d{1,3}(\.\d{3})+$")
 _RE_LINK_DATA = re.compile(r"^\d{1,2}/\d{1,2}/\d{4}$")
+# publicações marcadas com este valor na proposta ficam fora do painel (pedido da equipe)
+PROPOSTAS_EXCLUIDAS = {"múltiplos", "multiplos"}
 
 
 def numero(texto: str) -> int | float | None:
@@ -87,11 +89,14 @@ def transformar(linhas: list[dict], inicio: str | None = None) -> dict:
     inicio = config.DATA_INICIO_DADOS if inicio is None else inicio
     posts: dict[tuple, tuple[int, dict]] = {}
     propostas: dict[str, dict] = {}
-    sem_data = contas = duplicadas = 0
+    sem_data = contas = duplicadas = multiplos = 0
     for linha in linhas:
         # linhas de conta (seguidores) trazem uma data no lugar do link e nenhuma descrição
         if not linha["link"] or (_RE_LINK_DATA.match(linha["link"]) and not linha["descricao"]):
             contas += 1
+            continue
+        if linha["proposta"].strip().lower() in PROPOSTAS_EXCLUIDAS:
+            multiplos += 1
             continue
         iso = data_iso(linha["data"])
         if not iso or not linha["rede"]:
@@ -119,6 +124,7 @@ def transformar(linhas: list[dict], inicio: str | None = None) -> dict:
     if not registros:
         raise ValueError("Nenhuma publicação válida: a coluna de data ou de link mudou?")
     print(f"Publicações: {len(registros)} | duplicadas removidas: {duplicadas} | "
-          f"linhas de conta: {contas} | sem data/rede: {sem_data}")
+          f"linhas de conta: {contas} | sem data/rede: {sem_data} | proposta \"Múltiplos\": {multiplos}")
     return {"posts": registros, "propostas": propostas,
-            "relatorio": {"duplicadas": duplicadas, "linhas_de_conta": contas, "sem_data": sem_data}}
+            "relatorio": {"duplicadas": duplicadas, "linhas_de_conta": contas, "sem_data": sem_data,
+                          "multiplos": multiplos}}

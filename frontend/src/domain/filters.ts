@@ -2,19 +2,11 @@ import { addDays, norm } from './format';
 import { titulo } from './metrics';
 import type { Dataset, Post } from '../types';
 
-export const PRESETS = [
-  { id: '7', label: '7 dias', days: 7 },
-  { id: '30', label: '30 dias', days: 30 },
-  { id: '90', label: '90 dias', days: 90 },
-  { id: '180', label: '180 dias', days: 180 },
-  { id: '365', label: '12 meses', days: 365 },
-  { id: 'tudo', label: 'Todo o período', days: 0 },
-];
-export interface Range { start: string; end: string; preset: string }
-export function presetRange(ds: Dataset, id: string): Range {
-  const days = PRESETS.find((p) => p.id === id)?.days ?? 0;
-  const start = days ? addDays(ds.fim, 1 - days) : ds.inicio;
-  return { start: start < ds.inicio ? ds.inicio : start, end: ds.fim, preset: id };
+export interface Range { start: string; end: string }
+/** Período ao abrir e ao redefinir os filtros: os últimos 90 dias de dados. */
+export function periodoPadrao(ds: Dataset): Range {
+  const start = addDays(ds.fim, -89);
+  return { start: start < ds.inicio ? ds.inicio : start, end: ds.fim };
 }
 
 export interface FiltrosPropostas { redes: string[]; proposicoes: string[]; temas: string[]; projeto: string[]; postagens: string[] }

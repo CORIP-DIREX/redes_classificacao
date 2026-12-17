@@ -34,7 +34,8 @@ Credencial: `src/credentials.json`; sem ela, usa a do projeto irmão. Nunca vers
 - Deduplicação por link normalizado **e rede**; vence a linha mais completa. O relatório original soma linhas
   repetidas, então alguns números dele são maiores (ex.: o dobro em post duplicado).
 - Linhas de conta (data no lugar do link, sem descrição) não são publicações.
-- Aba Propostas e rankings usam só a **Prop 1**. Valores da planilha como "Múltiplos" são mantidos como vêm.
+- Aba Propostas e rankings usam só a **Prop 1**. Linhas com proposta "Múltiplos" são
+  removidas na transformação (saem das duas abas).
 - Collab: `Colab` = sim, ou tipo de mídia "- Colab", ou mais de um autor. Nomes de `Autor Colab` + `Autor`.
   Só há dado onde a planilha foi preenchida (ver o projeto `..\extrator_colabs`).
 - Histórico completo; `DATA_INICIO_DADOS` (variável de ambiente) corta, se a equipe quiser.

@@ -59,9 +59,7 @@ table.tbl th.num { white-space: normal; min-width: 92px; }
 .f-grid .pop-txt { max-width: none; min-width: 0; text-align: left; }
 .f-limpar { justify-content: center; white-space: nowrap; }
 .f-periodo .pop-btn { font-weight: 700; }
-.f-periodo .pop-panel { padding: 10px; }
-.f-atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; width: 320px; max-width: 100%; }
-.f-atalhos .btn[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.f-periodo .pop-panel { padding: 10px; min-width: 240px; }
 .pop-panel { max-width: min(520px, 90vw); }
 .f-grid:has(> :nth-child(8)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1300px) { .f-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

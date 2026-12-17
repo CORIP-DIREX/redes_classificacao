@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { PRESETS, presetRange, type Range } from '../domain/filters';
+import type { Range } from '../domain/filters';
 import { fmtDate } from '../domain/format';
 import type { Dataset } from '../types';
 
@@ -17,7 +17,7 @@ function Bar({ onClear, children }: FilterProps) {
   );
 }
 
-/** "Selecionar período": um único seletor, com atalhos e datas. */
+/** "Selecionar período": somente por data. */
 export function Periodo({ ds, range, setRange }: { ds: Dataset; range: Range; setRange: (r: Range) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -30,7 +30,7 @@ export function Periodo({ ds, range, setRange }: { ds: Dataset; range: Range; se
   }, [open]);
   const setDate = (which: 'start' | 'end', iso: string) => {
     if (!iso) return;
-    const r = { ...range, [which]: iso < ds.inicio ? ds.inicio : iso > ds.fim ? ds.fim : iso, preset: 'custom' };
+    const r = { ...range, [which]: iso < ds.inicio ? ds.inicio : iso > ds.fim ? ds.fim : iso };
     if (r.start > r.end) { if (which === 'start') r.end = r.start; else r.start = r.end; }
     setRange(r);
   };
@@ -41,9 +41,6 @@ export function Periodo({ ds, range, setRange }: { ds: Dataset; range: Range; se
       </button>
       {open && (
         <div className="pop-panel" role="dialog" aria-label="Selecionar período">
-          <div className="f-atalhos">
-            {PRESETS.map((p) => <button type="button" key={p.id} className="btn sm" aria-pressed={range.preset === p.id} onClick={() => { setRange(presetRange(ds, p.id)); setOpen(false); }}>{p.label}</button>)}
-          </div>
           <label>de <input className="inp" type="date" value={range.start} min={ds.inicio} max={ds.fim} onChange={(e) => setDate('start', e.target.value)} /></label>
           <label>até <input className="inp" type="date" value={range.end} min={ds.inicio} max={ds.fim} onChange={(e) => setDate('end', e.target.value)} /></label>
         </div>

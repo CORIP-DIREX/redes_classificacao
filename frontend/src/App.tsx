@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Cover, Footer, Method, Nav, type TabId } from './components/Layout';
 import { loadData } from './data/source';
-import { presetRange, SEM_FILTRO_PAINEL, SEM_FILTRO_PROPOSTAS, type Range } from './domain/filters';
+import { periodoPadrao, SEM_FILTRO_PAINEL, SEM_FILTRO_PROPOSTAS, type Range } from './domain/filters';
 import { Painel } from './tabs/Painel';
 import { Propostas } from './tabs/Propostas';
 import type { Dataset } from './types';
@@ -11,10 +11,10 @@ import './styles/painel.css';
 function Shell({ ds }: { ds: Dataset }) {
   const [tab, setTab] = useState<TabId>('propostas');
   const [method, setMethod] = useState(false);
-  const [range, setRange] = useState<Range>(() => presetRange(ds, '90'));
+  const [range, setRange] = useState<Range>(() => periodoPadrao(ds));
   const [propostas, setPropostas] = useState(SEM_FILTRO_PROPOSTAS);
   const [painel, setPainel] = useState(SEM_FILTRO_PAINEL);
-  const reset = () => { setRange(presetRange(ds, '90')); setPropostas(SEM_FILTRO_PROPOSTAS); setPainel(SEM_FILTRO_PAINEL); };
+  const reset = () => { setRange(periodoPadrao(ds)); setPropostas(SEM_FILTRO_PROPOSTAS); setPainel(SEM_FILTRO_PAINEL); };
   return (
     <>
       <Cover ds={ds} />
