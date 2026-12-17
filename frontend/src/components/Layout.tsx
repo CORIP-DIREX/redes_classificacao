@@ -52,7 +52,7 @@ export function Method({ onClose }: { onClose: () => void }) {
         <dt>Visualizações</dt><dd>Contagem de visualizações informada pela planilha em cada publicação.</dd>
         <dt>Interações</dt><dd>Curtidas + comentários + compartilhamentos. A coluna de interações calculada na planilha não é usada.</dd>
         <dt>Repercussão (Corip)</dt><dd>Visualizações + interações.</dd>
-        <dt>Índice de Desempenho</dt><dd>Compartilhamentos × 0,0875 + comentários × 0,125 + curtidas × 0,025 + visualizações × 0,0125.</dd>
+        <dt>Repercussão Composta</dt><dd>Compartilhamentos × 0,0875 + comentários × 0,125 + curtidas × 0,025 + visualizações × 0,0125.</dd>
         <dt>Aba Propostas</dt><dd>Considera a primeira proposição (Prop 1) de cada publicação.</dd>
         <dt>Rankings</dt><dd>5 maiores e 5 menores por interações, na rede escolhida. Quem não tem nenhuma das três métricas fica de fora; publicações recentes ainda podem subir.</dd>
         <dt>Collab</dt><dd>“Colab” = sim, tipo de mídia “- Colab” ou mais de um autor. Os nomes vêm de “Autor Colab” e “Autor”; publicações ainda não verificadas aparecem como “Não”.</dd>

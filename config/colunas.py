@@ -30,5 +30,5 @@ COLUNAS = {
 
 NOMES_REDE = {"rede x": "X", "youtube": "YouTube", "tiktok": "TikTok", "linkedin": "LinkedIn"}
 
-# Índice de Desempenho (Repercussão Composta): pesos da planilha.
+# Repercussão Composta: pesos da planilha.
 PESOS_INDICE = {"compartilhamentos": 0.0875, "comentarios": 0.125, "curtidas": 0.025, "visualizacoes": 0.0125}

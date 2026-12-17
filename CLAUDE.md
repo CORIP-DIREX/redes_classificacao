@@ -29,8 +29,9 @@ Credencial: `src/credentials.json`; sem ela, usa a do projeto irmão. Nunca vers
 
 - A palavra "alcance" não aparece na tela: `Mtrc - Alcance` é **Visualizações**.
 - **Interações = curtidas + comentários + compartilhamentos.** Nunca usar `Mtrc/Calc - Interações` nem `(Corip)` da planilha.
-- Repercussão (Corip) = visualizações + interações. Índice de Desempenho: pesos em `config/colunas.py`.
-- Vazio é n/d (`null`), nunca zero (exceção: parcelas do Índice, como na planilha).
+- Repercussão (Corip) = visualizações + interações. Repercussão Composta (antes "Índice de Desempenho"): pesos em
+  `config/colunas.py`, mesma fórmula da coluna da planilha. Big numbers sem variação percentual.
+- Vazio é n/d (`null`), nunca zero (exceção: parcelas da Repercussão Composta, como na planilha).
 - Deduplicação por link normalizado **e rede**; vence a linha mais completa. O relatório original soma linhas
   repetidas, então alguns números dele são maiores (ex.: o dobro em post duplicado).
 - Linhas de conta (data no lugar do link, sem descrição) não são publicações.
