@@ -10,17 +10,11 @@ const VISIVEIS = 3;
 const MAXIMO = 100; // por proposta, na tela; a exportação leva todas
 const maiores = (posts: Post[]) => [...posts].sort((a, b) => (interacoes(b) ?? -1) - (interacoes(a) ?? -1));
 
-/** Número com barra proporcional, para comparar de relance. */
-const Barra = ({ valor, max }: { valor: number | null; max: number }) => (
-  <span className="barra"><i style={{ width: `${max && valor ? Math.max(2, (valor / max) * 100) : 0}%` }} /><b>{fmtInt(valor)}</b></span>
-);
-
 /** Um bloco por proposta: a linha-resumo com os totais e, abaixo, as publicações nas mesmas colunas. */
-function Bloco({ g, pos, maxGrupo }: { g: Grupo; pos: number; maxGrupo: number }) {
+function Bloco({ g, pos }: { g: Grupo; pos: number }) {
   const [aberto, setAberto] = useState(false);
   const ordenados = useMemo(() => maiores(g.posts), [g]);
   const redes = ordenarRedes([...new Set(g.posts.map((p) => p.rede))]);
-  const maxPost = interacoes(ordenados[0]) ?? 0;
   const resto = Math.min(ordenados.length, MAXIMO) - VISIVEIS;
   return (
     <tbody className="grupo">
@@ -36,7 +30,7 @@ function Bloco({ g, pos, maxGrupo }: { g: Grupo; pos: number; maxGrupo: number }
         <td><div className="g-redes">{redes.map((r) => <span key={r} title={r}><Logo rede={r} />{g.posts.reduce((n, p) => n + (p.rede === r ? 1 : 0), 0)}</span>)}</div></td>
         <td className="num">{fmtInt(g.visualizacoes)}</td>
         <td className="num">{fmtInt(g.comentarios)}</td>
-        <td className="num"><Barra valor={g.interacoes} max={maxGrupo} /></td>
+        <td className="num">{fmtInt(g.interacoes)}</td>
       </tr>
       {ordenados.slice(0, aberto ? MAXIMO : VISIVEIS).map((p) => (
         <tr className="g-post" key={`${p.rede}|${p.link}`}>
@@ -49,7 +43,7 @@ function Bloco({ g, pos, maxGrupo }: { g: Grupo; pos: number; maxGrupo: number }
           <td className="muted nowrap-t">{fmtDate(p.data)} · {p.rede_local ?? p.midia ?? '—'}</td>
           <td className="num">{fmtInt(p.visualizacoes)}</td>
           <td className="num">{fmtInt(p.comentarios)}</td>
-          <td className="num"><Barra valor={interacoes(p)} max={maxPost} /></td>
+          <td className="num">{fmtInt(interacoes(p))}</td>
         </tr>
       ))}
       {resto > 0 && (
@@ -69,7 +63,6 @@ const CABECALHO = ['Posição', 'Proposta', 'Tema', 'Ementa', 'Rede', 'Data', 'R
 /** Propostas com maior interação e suas publicações. `grupos` já vem ordenado. */
 export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: string }) {
   const { n, ref, onScroll } = useRolagem(grupos.length, 15, grupos);
-  const maxGrupo = grupos[0]?.interacoes ?? 0;
   const tabela = (): Table => ({
     name: nome,
     headers: CABECALHO,
@@ -87,7 +80,7 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
         <div className="tbl-wrap grupos" ref={ref} onScroll={onScroll} tabIndex={0}>
           <table className="tbl">
             <thead><tr><th>Proposta e publicações</th><th>Redes · data</th><th className="num">Visualizações</th><th className="num">Coment.</th><th className="num">Interações</th></tr></thead>
-            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} maxGrupo={maxGrupo} />)}
+            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} />)}
           </table>
         </div>
       )}
