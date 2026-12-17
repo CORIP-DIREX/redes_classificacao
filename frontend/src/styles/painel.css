@@ -72,7 +72,7 @@ table.tbl th.num { white-space: normal; min-width: 92px; }
 table.tbl th.centro, table.tbl td.centro { text-align: center; }
 
 /* propostas com postagens: blocos agrupados */
-.tbl-wrap.grupos { max-height: 640px; }
+.tbl-wrap.grupos { max-height: clamp(360px, calc(100vh - 190px), 640px); }
 .grupos table.tbl td, .grupos table.tbl tr:nth-child(even) td { background: #fff; }
 .grupos table.tbl th:first-child { width: 58%; }
 .grupos table.tbl th:nth-child(2) { width: 18%; }

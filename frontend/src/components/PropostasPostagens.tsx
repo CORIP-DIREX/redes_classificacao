@@ -90,6 +90,22 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
     if (!novo.delete(id)) novo.add(id);
     return novo;
   });
+  /** ao expandir, leva o resumo ao topo da tabela e centraliza a tabela na tela, abaixo do menu e dos filtros fixos */
+  const expandir = (id: string) => {
+    alternar(id);
+    requestAnimationFrame(() => {
+      const caixa = ref.current;
+      const bloco = [...(caixa?.querySelectorAll('tbody') ?? [])].find((b) => b.dataset.id === id);
+      const topo = caixa?.querySelector<HTMLTableCellElement>('thead th');
+      if (!caixa || !bloco || !topo) return;
+      caixa.scrollBy({ top: bloco.getBoundingClientRect().top - topo.getBoundingClientRect().bottom, behavior: 'smooth' });
+      const menu = document.querySelector<HTMLElement>('.nav')?.offsetHeight ?? 0;
+      const filtros = document.querySelector<HTMLElement>('.filters-compact')?.offsetHeight ?? 60;
+      const livre = menu + filtros + 20;
+      const folga = Math.max(0, window.innerHeight - livre - caixa.offsetHeight);
+      window.scrollBy({ top: caixa.getBoundingClientRect().top - livre - folga / 2, behavior: 'smooth' });
+    });
+  };
   /** ao recolher com o começo da proposta fora da tela, a rolagem volta até ele */
   const recolher = (id: string) => {
     alternar(id);
@@ -119,7 +135,7 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
         <div className="tbl-wrap grupos" ref={ref} onScroll={rolar} tabIndex={0}>
           <table className="tbl">
             <thead><tr><th>Proposta e publicações</th><th>Redes · data</th><th className="num">Visualizações</th><th className="num">Coment.</th><th className="num">Interações</th></tr></thead>
-            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} rodape={rodape === g.id} aberto={abertos.has(g.id)} alternar={() => (abertos.has(g.id) ? recolher(g.id) : alternar(g.id))} />)}
+            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} rodape={rodape === g.id} aberto={abertos.has(g.id)} alternar={() => (abertos.has(g.id) ? recolher(g.id) : expandir(g.id))} />)}
           </table>
         </div>
       )}
