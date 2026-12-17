@@ -88,9 +88,9 @@ export function Rankings({ ds, posts }: { ds: Dataset; posts: Post[] }) {
             </div>
             <Segmented value={modo} label="Ranking de" options={[{ id: 'proposta', label: 'Por proposta' }, { id: 'postagem', label: 'Por postagem' }]} onChange={setModo} />
           </div>
-          <div className="grid g2">
+          <div className="rk-cols">
             {([['5 com mais interações', mais], ['5 com menos interações', menos]] as const).map(([nome, lista]) => (
-              <div key={nome}>
+              <div key={nome} className="rk-col">
                 <h3 className="rk-h">{nome}</h3>
                 {lista.length ? <ol className="rk-list">{lista.map((i, n) => <Card key={i.id} item={i} pos={n + 1} />)}</ol> : <Empty>Sem itens suficientes no recorte.</Empty>}
               </div>
