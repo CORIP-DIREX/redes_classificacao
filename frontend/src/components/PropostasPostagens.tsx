@@ -14,7 +14,7 @@ const maiores = (posts: Post[]) => [...posts].sort((a, b) => (interacoes(b) ?? -
 function Bloco({ g, pos, fixo, rodape, aberto, alternar }: { g: Grupo; pos: number; fixo: boolean; rodape: boolean; aberto: boolean; alternar: () => void }) {
   const ordenados = useMemo(() => maiores(g.posts), [g]);
   const redes = ordenarRedes([...new Set(g.posts.map((p) => p.rede))]);
-  const resto = Math.min(ordenados.length, MAXIMO) - VISIVEIS;
+  const temMais = ordenados.length > VISIVEIS;
   return (
     <tbody className="grupo" data-id={g.id}>
       <tr className={`g-head${fixo ? ' fixo' : ''}`}>
@@ -23,6 +23,7 @@ function Bloco({ g, pos, fixo, rodape, aberto, alternar }: { g: Grupo; pos: numb
             <span className="rank-badge">{pos}º</span>
             {g.info.link ? <a href={g.info.link} target="_blank" rel="noopener noreferrer">{g.id}</a> : <b>{g.id}</b>}
             <span className="pill etapa">{g.info.tema ?? 'Sem tema'}</span>
+            <span className="g-total">{fmtInt(g.posts.length)} {g.posts.length === 1 ? 'publicação' : 'publicações'}</span>
           </div>
           <p className="g-ementa" title={g.info.ementa ?? undefined}>{g.info.ementa ?? 'Sem ementa na planilha.'}</p>
         </td>
@@ -45,12 +46,12 @@ function Bloco({ g, pos, fixo, rodape, aberto, alternar }: { g: Grupo; pos: numb
           <td className="num">{fmtInt(interacoes(p))}</td>
         </tr>
       ))}
-      {resto > 0 && (
+      {temMais && (
         <tr className={`g-mais${rodape ? ' fixo' : ''}`}><td colSpan={5}>
-          <button type="button" aria-expanded={aberto} onClick={alternar}>
-            {aberto ? '▴ Recolher' : `▾ Ver mais ${resto} ${resto === 1 ? 'publicação' : 'publicações'}`}
+          <button type="button" aria-expanded={aberto} onClick={alternar}
+            title={aberto && ordenados.length > MAXIMO ? `Na tela, as ${MAXIMO} maiores; a exportação inclui todas.` : undefined}>
+            {aberto ? '▴ Recolher' : '▾ Ver mais'}
           </button>
-          {aberto && ordenados.length > MAXIMO && <span className="small muted"> Exibindo as {MAXIMO} maiores de {fmtInt(ordenados.length)}; a exportação inclui todas.</span>}
         </td></tr>
       )}
     </tbody>
