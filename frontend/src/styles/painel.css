@@ -75,7 +75,7 @@ table.tbl th.centro, table.tbl td.centro { text-align: center; }
 .tbl-wrap.grupos { max-height: 640px; }
 .grupos table.tbl td, .grupos table.tbl tr:nth-child(even) td { background: #fff; }
 .grupos table.tbl th:first-child { width: 100%; }
-.grupos .g-head td { background: var(--pale); border-top: 4px solid var(--ink); padding-top: 10px; padding-bottom: 10px; vertical-align: middle; font-weight: 800; }
+.grupos .g-head td { background: var(--pale); box-shadow: inset 0 4px 0 var(--ink); padding-top: 10px; padding-bottom: 10px; vertical-align: middle; font-weight: 800; }
 .g-titulo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .g-titulo a, .g-titulo b { color: var(--ink); font-family: var(--font-title); font-size: 17px; font-weight: 800; white-space: nowrap; }
 .g-ementa { font-weight: 500; margin-top: 4px; min-width: 260px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -87,3 +87,5 @@ table.tbl th.centro, table.tbl td.centro { text-align: center; }
 .g-linha .plogo { flex: none; }
 .grupos .g-mais td { padding: 2px 8px 8px 46px; }
 .g-mais button { border: 0; background: none; padding: 2px 0; font-weight: 800; color: var(--ink); font-size: 13px; }
+.grupos table.tbl thead th { z-index: 3; }
+.grupos .g-head.fixo td { position: sticky; top: var(--topo, 36px); z-index: 2; box-shadow: inset 0 4px 0 var(--ink), 0 6px 10px -6px rgba(7, 51, 58, .45); }

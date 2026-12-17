@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ordenarRedes } from '../data/redes';
 import { fmtDate, fmtInt } from '../domain/format';
 import { interacoes, titulo, urlDe, type Grupo } from '../domain/metrics';
@@ -11,19 +11,30 @@ const MAXIMO = 100; // por proposta, na tela; a exportação leva todas
 const maiores = (posts: Post[]) => [...posts].sort((a, b) => (interacoes(b) ?? -1) - (interacoes(a) ?? -1));
 
 /** Um bloco por proposta: a linha-resumo com os totais e, abaixo, as publicações nas mesmas colunas. */
-function Bloco({ g, pos }: { g: Grupo; pos: number }) {
+function Bloco({ g, pos, fixo }: { g: Grupo; pos: number; fixo: boolean }) {
   const [aberto, setAberto] = useState(false);
   const ordenados = useMemo(() => maiores(g.posts), [g]);
   const redes = ordenarRedes([...new Set(g.posts.map((p) => p.rede))]);
   const resto = Math.min(ordenados.length, MAXIMO) - VISIVEIS;
+  const corpo = useRef<HTMLTableSectionElement>(null);
+  /** recolhe pelo resumo fixo e leva a rolagem de volta ao começo da proposta */
+  const recolher = () => {
+    setAberto(false);
+    requestAnimationFrame(() => {
+      const bloco = corpo.current, caixa = bloco?.closest('.tbl-wrap');
+      const topo = caixa?.querySelector<HTMLTableCellElement>('thead th');
+      if (bloco && caixa && topo) caixa.scrollTop += bloco.getBoundingClientRect().top - topo.getBoundingClientRect().bottom;
+    });
+  };
   return (
-    <tbody className="grupo">
-      <tr className="g-head">
+    <tbody className="grupo" ref={corpo} data-id={g.id}>
+      <tr className={`g-head${fixo ? ' fixo' : ''}`}>
         <td>
           <div className="g-titulo">
             <span className="rank-badge">{pos}º</span>
             {g.info.link ? <a href={g.info.link} target="_blank" rel="noopener noreferrer">{g.id}</a> : <b>{g.id}</b>}
             <span className="pill etapa">{g.info.tema ?? 'Sem tema'}</span>
+            {fixo && aberto && <button type="button" className="btn sm primary" onClick={recolher}>▴ Recolher</button>}
           </div>
           <p className="g-ementa" title={g.info.ementa ?? undefined}>{g.info.ementa ?? 'Sem ementa na planilha.'}</p>
         </td>
@@ -63,6 +74,21 @@ const CABECALHO = ['Posição', 'Proposta', 'Tema', 'Ementa', 'Rede', 'Data', 'R
 /** Propostas com maior interação e suas publicações. `grupos` já vem ordenado. */
 export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: string }) {
   const { n, ref, onScroll } = useRolagem(grupos.length, 15, grupos);
+  const [fixa, setFixa] = useState<string | null>(null);
+  /** proposta cujo resumo já saiu por cima, mas ainda tem publicações na tela */
+  const rolar = () => {
+    onScroll();
+    const caixa = ref.current, topo = caixa?.querySelector<HTMLTableCellElement>('thead th');
+    if (!caixa || !topo) return;
+    caixa.style.setProperty('--topo', `${topo.offsetHeight}px`);
+    const limite = topo.getBoundingClientRect().bottom;
+    const atual = [...caixa.querySelectorAll<HTMLTableSectionElement>('tbody')].find((b) => {
+      const r = b.getBoundingClientRect();
+      return r.top < limite - 1 && r.bottom > limite + (b.rows[0]?.offsetHeight ?? 0);
+    });
+    setFixa(atual?.dataset.id ?? null);
+  };
+  useEffect(() => setFixa(null), [grupos]);
   const tabela = (): Table => ({
     name: nome,
     headers: CABECALHO,
@@ -77,10 +103,10 @@ export function PropostasPostagens({ grupos, nome }: { grupos: Grupo[]; nome: st
         <Exportar tabela={tabela} vazio={!grupos.length} />
       </div>
       {!grupos.length ? <Empty>Nenhuma proposta para os filtros selecionados.</Empty> : (
-        <div className="tbl-wrap grupos" ref={ref} onScroll={onScroll} tabIndex={0}>
+        <div className="tbl-wrap grupos" ref={ref} onScroll={rolar} tabIndex={0}>
           <table className="tbl">
             <thead><tr><th>Proposta e publicações</th><th>Redes · data</th><th className="num">Visualizações</th><th className="num">Coment.</th><th className="num">Interações</th></tr></thead>
-            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} />)}
+            {grupos.slice(0, n).map((g, i) => <Bloco key={g.id} g={g} pos={i + 1} fixo={fixa === g.id} />)}
           </table>
         </div>
       )}
