@@ -23,25 +23,31 @@ table.tbl tfoot td { font-weight: 800; border-top: 2px solid var(--ink); backgro
 .rk-net[aria-selected='true'] .plogo { background: #fff; border-radius: 50%; padding: 2px; }
 .rk-h { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 10px; }
 .rk-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.rk-card { position: relative; display: grid; grid-template-columns: 210px minmax(0, 1fr); background: var(--pale); border-top: 4px solid var(--ink); border-radius: 12px; padding: 10px 46px 10px 14px; box-shadow: var(--shadow); }
-.rk-seta { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: #bccdd1; color: var(--ink); transition: background .15s, color .15s; }
-.rk-seta:hover, .rk-seta:focus-visible { background: var(--ink); color: #fff; }
-.rk-seta svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rk-left { display: grid; gap: 8px; align-content: center; padding-right: 14px; border-right: 1.5px solid #48696f; min-width: 0; }
-.rk-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; letter-spacing: -.03em; }
-.rk-title a { color: var(--ink); }
+.rk-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: #fff; border: 1px solid #d5e3e4; border-top: 5px solid var(--ink); border-radius: 14px; padding: 12px 14px 14px; box-shadow: var(--shadow); }
+.rk-topo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rk-nome { font-family: var(--font-title); font-size: 17px; font-weight: 800; letter-spacing: -.03em; color: var(--ink); white-space: nowrap; }
+.rk-meta { font-size: 12px; color: var(--muted); font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rank-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; flex: none; }
-.rk-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.rk-metrics small { display: block; font-size: 9px; font-weight: 800; text-transform: uppercase; }
-.rk-metrics b { display: block; text-align: center; background: var(--ink); color: #fff; border-radius: 4px; padding: 4px; font-size: 13px; }
-.rk-right { padding-left: 14px; display: grid; align-content: center; gap: 4px; min-width: 0; }
-.rk-about { font-size: 13px; line-height: 1.4; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.rk-meta { font-size: 12px; color: #2f5258; }
-@media (max-width: 700px) {
-  .rk-card { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .rk-left { border-right: 0; padding-right: 0; }
-  .rk-right { padding-left: 0; }
-}
+.rk-about { font-size: 13px; line-height: 1.4; min-height: 2.8em; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.rk-metricas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.rk-metricas > div { background: var(--paper); border-radius: 9px; padding: 6px 8px 8px; min-width: 0; }
+.rk-metricas > .m-interacoes { background: var(--pale); }
+.rk-metricas dt { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-metricas dd { margin: 0 0 5px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rk-trilho { display: flex; height: 5px; border-radius: 99px; background: #dbe7e8; overflow: hidden; }
+.rk-trilho i { display: block; height: 100%; background: var(--cor); }
+.m-curtidas { --cor: #c0392b; }
+.m-comentarios { --cor: #0097b2; }
+.m-compartilhamentos { --cor: #d81b80; }
+.m-visualizacoes { --cor: #e8940c; }
+.rk-seta { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 999px; background: var(--pale); color: var(--ink); transition: background .15s, color .15s; }
+.rk-seta:hover, .rk-seta:focus-visible { background: var(--ink); color: #fff; }
+.rk-seta svg, .rk-abrir svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rk-abrir { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1.5px solid var(--ink); border-radius: 10px; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; transition: background .15s, color .15s; }
+a.rk-abrir:hover, a.rk-abrir:focus-visible { background: var(--ink); color: #fff; }
+a.rk-abrir:hover .plogo { background: #fff; border-radius: 50%; padding: 1px; }
+.rk-abrir.sem-link { border: 1.5px dashed var(--line); color: var(--muted); font-weight: 700; }
+@media (max-width: 560px) { .rk-metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rk-topo { flex-wrap: wrap; } }
 
 /* tabelas com muitas colunas: mais densas, para caber sem rolagem lateral */
 table.tbl { font-size: 13.5px; }
