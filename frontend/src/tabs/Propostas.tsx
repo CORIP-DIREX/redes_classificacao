@@ -1,9 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { PropostasPostagens } from '../components/PropostasPostagens';
 import { Rankings } from '../components/Rankings';
-import { DataInfo, Group, Periodo, StickyFilters } from '../components/Filters';
-import { DataTable, Empty, Logo, MultiSelect, Rede, type Col } from '../components/ui';
+import { Group, Periodo, StickyFilters } from '../components/Filters';
+import { DataTable, MultiSelect, Rede, type Col } from '../components/ui';
 import { filtrarPropostas, noPeriodo, type FiltrosPropostas, type Range } from '../domain/filters';
-import { addDays, fmtDate, fmtDec, fmtInt } from '../domain/format';
+import { addDays, fmtDate, fmtDec, fmtInt, norm } from '../domain/format';
 import { indice, interacoes, porProposta, repercussao, soma, titulo, urlDe, type Grupo } from '../domain/metrics';
 import { ordenarRedes } from '../data/redes';
 import type { Dataset, Post } from '../types';
@@ -38,43 +39,6 @@ function Big({ label, value, prev }: { label: string; value: number | null; prev
   );
 }
 
-/* ---------- cartões: propostas com maior interação com postagens ---------- */
-function PropostaCard({ g }: { g: Grupo }) {
-  const [aberto, setAberto] = useState(false);
-  const ordenados = useMemo(() => [...g.posts].sort((a, b) => (interacoes(b) ?? -1) - (interacoes(a) ?? -1)), [g]);
-  const redes = ordenarRedes([...new Set(g.posts.map((p) => p.rede))]);
-  return (
-    <article className="pc">
-      <header>
-        <h3><Link url={g.info.link}>{g.id}</Link></h3>
-        <span className="pill etapa">{g.info.tema ?? 'Sem tema'}</span>
-      </header>
-      <p className="pc-ementa" title={g.info.ementa ?? undefined}>{g.info.ementa ?? 'Sem ementa na planilha.'}</p>
-      <dl className="pc-metrics">
-        <div><dt>Interações</dt><dd>{fmtInt(g.interacoes)}</dd></div>
-        <div><dt>Visualiz.</dt><dd>{fmtInt(g.visualizacoes)}</dd></div>
-        <div><dt>Coment.</dt><dd>{fmtInt(g.comentarios)}</dd></div>
-        <div><dt>Posts</dt><dd>{fmtInt(g.posts.length)}</dd></div>
-      </dl>
-      <div className="pc-nets">{redes.map((r) => <span key={r} title={r}><Logo rede={r} />{fmtInt(g.posts.reduce((n, p) => n + (p.rede === r ? 1 : 0), 0))}</span>)}</div>
-      <ul className="pc-posts">
-        {ordenados.slice(0, aberto ? 15 : 3).map((p) => (
-          <li key={`${p.rede}|${p.link}`}>
-            <Logo rede={p.rede} />
-            <span className="pc-t" title={titulo(p)}><Link url={urlDe(p)}>{titulo(p)}</Link><small>{fmtDate(p.data)} · {p.rede_local ?? p.midia ?? '—'}</small></span>
-            <b title="Interações">{fmtInt(interacoes(p))}</b>
-          </li>
-        ))}
-      </ul>
-      {g.posts.length > 3 && (
-        <button type="button" className="btn sm" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-          {aberto ? 'Mostrar menos' : `Ver ${g.posts.length > 15 ? 'as 15 maiores' : `as ${g.posts.length}`} publicações`}
-        </button>
-      )}
-    </article>
-  );
-}
-
 export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }: Props) {
   const set = (p: Partial<FiltrosPropostas>) => setFiltros({ ...filtros, ...p });
   const opcoes = useMemo(() => ({
@@ -94,9 +58,13 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
   }, [base, range, ds]);
   const grupos = useMemo(() => porProposta(posts, ds.propostas, ds.pesos), [posts, ds]);
   const porInteracao = useMemo(() => [...grupos].sort((a, b) => (b.interacoes ?? -1) - (a.interacoes ?? -1)), [grupos]);
-  const [cartoes, setCartoes] = useState(6);
+  const [busca, setBusca] = useState('');
+  const gruposBuscados = useMemo(() => {
+    const q = norm(busca.trim());
+    return q ? grupos.filter((g) => norm(`${g.id} ${g.info.ementa ?? ''} ${g.info.tema ?? ''}`).includes(q)) : grupos;
+  }, [grupos, busca]);
+  const recorte = `${range.start}_a_${range.end}`;
   const active = filtros.redes.length + filtros.proposicoes.length + filtros.temas.length + filtros.projeto.length + filtros.postagens.length;
-  const primeiraData = posts.length ? posts[posts.length - 1].data : null;
 
   const colPosts: Col<Post>[] = [
     { id: 'post', label: 'Postagem', render: (p) => <span className="clamp" title={titulo(p)}><Link url={urlDe(p)}>{titulo(p)}</Link></span> },
@@ -118,7 +86,7 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
     { id: 'prop', label: 'Proposta', render: (g) => <span className="nowrap-t"><Link url={g.info.link}>{g.id}</Link></span>, sort: (g) => g.id },
     { id: 'ementa', label: 'Ementa', render: (g) => <span className="clamp wide" title={g.info.ementa ?? undefined}>{g.info.ementa ?? '—'}</span> },
     { id: 'tema', label: 'Tema', render: (g) => g.info.tema ?? '—', sort: (g) => g.info.tema },
-    { id: 'tag', label: 'Tag Brandwatch', render: (g) => (g.tag ? <span className="pill req">Sim</span> : <span className="muted">Não</span>), sort: (g) => (g.tag ? 1 : 0) },
+    { id: 'tag', label: 'Tag Brandwatch', centro: true, render: (g) => (g.tag ? <span className="pill req">Sim</span> : <span className="muted">Não</span>), sort: (g) => (g.tag ? 1 : 0) },
     { id: 'indice', label: 'Índice de Desempenho', num: true, render: (g) => fmtDec(g.indice), sort: (g) => g.indice },
     { id: 'views', label: 'Visualizações', num: true, render: (g) => fmtInt(g.visualizacoes), sort: (g) => g.visualizacoes },
     { id: 'coment', label: 'Coment.', num: true, render: (g) => fmtInt(g.comentarios), sort: (g) => g.comentarios },
@@ -129,14 +97,12 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
     <>
       <StickyFilters ds={ds} range={range} setRange={setRange} onClear={onClear} active={active}
         summary={filtros.redes.length ? filtros.redes.join(', ') : 'Todas as redes'}>
-        <Periodo ds={ds} range={range} setRange={setRange} />
+        <Group label="Período"><Periodo ds={ds} range={range} setRange={setRange} /></Group>
         <Group label="Rede"><MultiSelect label="Rede" options={opcoes.redes} value={filtros.redes} onChange={(redes) => set({ redes })} allLabel="Todas" /></Group>
         <Group label="Proposição"><MultiSelect label="Proposição" options={opcoes.proposicoes} value={filtros.proposicoes} onChange={(proposicoes) => set({ proposicoes })} allLabel="Todas" /></Group>
-        <DataInfo label="Início em" iso={primeiraData} />
-        <DataInfo label="Atualizado até" iso={ds.fim} />
+        <Group label="Tema"><MultiSelect label="Tema" options={opcoes.temas} value={filtros.temas} onChange={(temas) => set({ temas })} allLabel="Todos" /></Group>
         <Group label="Projeto?"><MultiSelect label="Projeto?" options={['Sim', 'Não']} value={filtros.projeto} onChange={(projeto) => set({ projeto })} allLabel="Todos" /></Group>
         <Group label="Postagem"><MultiSelect label="Postagem" options={opcoes.postagens} value={filtros.postagens} onChange={(postagens) => set({ postagens })} allLabel="Todas" /></Group>
-        <Group label="Tema" className="f-tema"><MultiSelect label="Tema" options={opcoes.temas} value={filtros.temas} onChange={(temas) => set({ temas })} allLabel="Todos" /></Group>
       </StickyFilters>
 
       <div className="stack">
@@ -150,18 +116,30 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
 
         <section>
           <div className="sec-h"><h2>Postagens com maior interação</h2></div>
-          <DataTable rows={posts} cols={colPosts} rowKey={(p) => `${p.rede}|${p.link}`} pageSize={10} defaultSort="indice" />
+          <DataTable rows={posts} cols={colPosts} rowKey={(p) => `${p.rede}|${p.link}`} defaultSort="indice"
+            exportName={`postagens_propostas_${recorte}`} exportCols={[
+              ['Postagem', (p) => p.descricao], ['Link', (p) => p.link], ['Proposta', (p) => p.proposta], ['Data', (p) => ({ date: p.data })],
+              ['Rede', (p) => p.rede], ['Rede Local Post', (p) => p.rede_local], ['Tipo de mídia', (p) => p.midia], ['Autor', (p) => p.autor],
+              ['Visualizações', (p) => p.visualizacoes], ['Curtidas', (p) => p.curtidas], ['Comentários', (p) => p.comentarios],
+              ['Compartilhamentos', (p) => p.compartilhamentos], ['Interações', interacoes], ['Repercussão (Corip)', repercussao],
+              ['Índice de Desempenho', (p) => indice(p, ds.pesos)],
+            ]} />
         </section>
 
         <section>
           <div className="sec-h"><h2>Propostas com maior interação com postagens</h2></div>
-          {porInteracao.length ? <div className="pc-grid">{porInteracao.slice(0, cartoes).map((g) => <PropostaCard key={g.id} g={g} />)}</div> : <Empty>Nenhuma proposta para os filtros selecionados.</Empty>}
-          {porInteracao.length > cartoes && <div className="sec-actions"><button type="button" className="btn" onClick={() => setCartoes(cartoes + 6)}>Mostrar mais propostas</button></div>}
+          <PropostasPostagens grupos={porInteracao} nome={`propostas_com_postagens_${recorte}`} />
         </section>
 
         <section>
           <div className="sec-h"><h2>Propostas com maior interação</h2></div>
-          <DataTable rows={grupos} cols={colProps} rowKey={(g) => g.id} pageSize={15} defaultSort="indice" />
+          <DataTable rows={gruposBuscados} cols={colProps} rowKey={(g) => g.id} defaultSort="indice"
+            barra={<input className="inp tbl-busca" type="search" placeholder="Pesquisar proposta, ementa ou tema…" aria-label="Pesquisar proposta, ementa ou tema" value={busca} onChange={(e) => setBusca(e.target.value)} />}
+            exportName={`propostas_${recorte}`} exportCols={[
+              ['Proposta', (g) => g.id], ['Ementa', (g) => g.info.ementa], ['Tema', (g) => g.info.tema], ['Link', (g) => g.info.link],
+              ['Tag Brandwatch', (g) => (g.tag ? 'Sim' : 'Não')], ['Índice de Desempenho', (g) => g.indice], ['Visualizações', (g) => g.visualizacoes],
+              ['Comentários', (g) => g.comentarios], ['Interações', (g) => g.interacoes],
+            ]} />
         </section>
 
         <Rankings ds={ds} posts={posts} />

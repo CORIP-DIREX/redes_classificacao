@@ -9,8 +9,10 @@ export interface FilterProps { ds: Dataset; range: Range; setRange: (r: Range) =
 function Bar({ onClear, children }: FilterProps) {
   return (
     <section className="filters" aria-label="Filtros">
-      <div className="f-grid">{children}</div>
-      <button type="button" className="btn sm f-clear" onClick={onClear}>Redefinir filtros</button>
+      <div className="f-grid">
+        {children}
+        <button type="button" className="btn f-limpar" onClick={onClear}>Redefinir filtros</button>
+      </div>
     </section>
   );
 }
@@ -35,7 +37,7 @@ export function Periodo({ ds, range, setRange }: { ds: Dataset; range: Range; se
   return (
     <div className="pop f-periodo" ref={ref}>
       <button type="button" className="inp pop-btn" aria-haspopup="dialog" aria-expanded={open} aria-label="Selecionar período" onClick={() => setOpen(!open)}>
-        <span><small>Selecionar período</small>{fmtDate(range.start)} a {fmtDate(range.end)}</span><span aria-hidden>▾</span>
+        <span className="pop-txt">{fmtDate(range.start)} a {fmtDate(range.end)}</span><span aria-hidden>▾</span>
       </button>
       {open && (
         <div className="pop-panel" role="dialog" aria-label="Selecionar período">
@@ -49,10 +51,6 @@ export function Periodo({ ds, range, setRange }: { ds: Dataset; range: Range; se
     </div>
   );
 }
-
-export const DataInfo = ({ label, iso }: { label: string; iso: string | null }) => (
-  <div className="f-data"><small>{label}</small><b>{iso ? fmtDate(iso) : '—'}</b></div>
-);
 
 /** Padrão do dashboard integrado: filtros no topo e, ao rolar, uma barra fixa encolhida sob o menu. */
 export function StickyFilters(props: FilterProps) {

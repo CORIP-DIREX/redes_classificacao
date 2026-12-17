@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
-import { DataInfo, Group, Periodo, StickyFilters } from '../components/Filters';
+import { useMemo } from 'react';
+import { Group, Periodo, StickyFilters } from '../components/Filters';
 import { DataTable, MultiSelect, Rede, Segmented, type Col } from '../components/ui';
 import { ordenarRedes } from '../data/redes';
 import { filtrarPainel, noPeriodo, type FiltrosPainel, type Range } from '../domain/filters';
 import { fmtDate, fmtInt } from '../domain/format';
 import { soma, titulo, urlDe } from '../domain/metrics';
-import { downloadCsv, downloadXlsm, type Cell, type Table } from '../utils/export';
+import type { Cell } from '../utils/export';
 import type { Dataset, Post } from '../types';
 
 interface Props { ds: Dataset; range: Range; setRange: (r: Range) => void; filtros: FiltrosPainel; setFiltros: (f: FiltrosPainel) => void; onClear: () => void }
@@ -15,19 +15,15 @@ const NUMS = [
   ['st_visitas', 'Stories - Visitas ao perfil'], ['st_cliques', 'Stories - Cliques no link'], ['st_respostas', 'Stories - Respostas'], ['st_toques', 'Stories - Toques em figurinhas'],
 ] as const;
 
-/** A tabela exportada tem as mesmas colunas da tela, com o título completo e todas as linhas filtradas. */
-function tabela(posts: Post[], range: Range): Table {
-  return {
-    name: `painel_redes_${range.start}_a_${range.end}`,
-    headers: ['Data', 'Rede', 'Rede Local Post', 'Assunto', 'Post em Collab', 'Colaboradores', 'Tipo de mídia', 'Título', 'Link', ...NUMS.map(([, l]) => l)],
-    rows: posts.map((p): Cell[] => [{ date: p.data }, p.rede, p.rede_local, p.assunto, p.collab ? 'Sim' : 'Não', p.colaboradores, p.midia, p.descricao, p.link, ...NUMS.map(([k]) => p[k])]),
-  };
-}
+/** Exportação: mesmas colunas da tela, com o título completo. */
+const EXPORTA: [string, (p: Post) => Cell][] = [
+  ['Data', (p) => ({ date: p.data })], ['Rede', (p) => p.rede], ['Rede Local Post', (p) => p.rede_local], ['Assunto', (p) => p.assunto],
+  ['Post em Collab', (p) => (p.collab ? 'Sim' : 'Não')], ['Colaboradores', (p) => p.colaboradores], ['Tipo de mídia', (p) => p.midia],
+  ['Título', (p) => p.descricao], ['Link', (p) => p.link], ...NUMS.map(([k, l]): [string, (p: Post) => Cell] => [l, (p) => p[k]]),
+];
 
 export function Painel({ ds, range, setRange, filtros, setFiltros, onClear }: Props) {
   const set = (p: Partial<FiltrosPainel>) => setFiltros({ ...filtros, ...p });
-  const [gerando, setGerando] = useState(false);
-  const [erro, setErro] = useState('');
   const opcoes = useMemo(() => {
     const unicos = (f: (p: Post) => string | null) => [...new Set(ds.posts.map(f).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     return { redes: ordenarRedes(unicos((p) => p.rede)), locais: unicos((p) => p.rede_local), midias: unicos((p) => p.midia), assuntos: unicos((p) => p.assunto) };
@@ -49,23 +45,11 @@ export function Painel({ ds, range, setRange, filtros, setFiltros, onClear }: Pr
     ...NUMS.map(([k, label]): Col<Post> => ({ id: k, label, num: true, render: (p) => fmtInt(p[k]), sort: (p) => p[k] })),
   ];
 
-  const exportar = async (tipo: 'csv' | 'xlsm') => {
-    setErro(''); setGerando(true);
-    try {
-      await new Promise((r) => setTimeout(r, 30)); // deixa o aviso aparecer antes do trabalho pesado
-      const t = tabela(posts, range);
-      if (tipo === 'csv') downloadCsv(t); else await downloadXlsm(t);
-    } catch (e) {
-      setErro(`Não foi possível gerar o arquivo: ${(e as Error).message}`);
-    } finally { setGerando(false); }
-  };
-
   return (
     <>
       <StickyFilters ds={ds} range={range} setRange={setRange} onClear={onClear} active={active}
         summary={filtros.redes.length ? filtros.redes.join(', ') : 'Todas as redes'}>
-        <Periodo ds={ds} range={range} setRange={setRange} />
-        <DataInfo label="Atualizado até" iso={ds.fim} />
+        <Group label="Período"><Periodo ds={ds} range={range} setRange={setRange} /></Group>
         <Group label="Rede"><MultiSelect label="Rede" options={opcoes.redes} value={filtros.redes} onChange={(redes) => set({ redes })} allLabel="Todas as redes" /></Group>
         <Group label="Rede Local Post"><MultiSelect label="Rede Local Post" options={opcoes.locais} value={filtros.locais} onChange={(locais) => set({ locais })} /></Group>
         <Group label="Tipo de mídia"><MultiSelect label="Tipo de mídia" options={opcoes.midias} value={filtros.midias} onChange={(midias) => set({ midias })} /></Group>
@@ -75,17 +59,10 @@ export function Painel({ ds, range, setRange, filtros, setFiltros, onClear }: Pr
       </StickyFilters>
 
       <div className="stack">
-        <section className="tbl-rolagem">
-          <div className="sec-h sec-tools">
-            <h2>Publicações</h2>
-            <div className="p-tools">
-              <span className="small muted" role="status">{gerando ? 'Gerando arquivo…' : `${posts.length.toLocaleString('pt-BR')} linhas`}</span>
-              <button type="button" className="btn sm" disabled={gerando || !posts.length} onClick={() => exportar('csv')}>Exportar CSV</button>
-              <button type="button" className="btn sm primary" disabled={gerando || !posts.length} onClick={() => exportar('xlsm')}>Exportar XLSM</button>
-            </div>
-          </div>
-          {erro && <div className="notice warn">{erro}</div>}
-          <DataTable rows={posts} cols={cols} rowKey={(p) => `${p.rede}|${p.link}`} pageSize={50} defaultSort="data" totals={totals} />
+        <section>
+          <div className="sec-h"><h2>Publicações</h2></div>
+          <DataTable rows={posts} cols={cols} rowKey={(p) => `${p.rede}|${p.link}`} defaultSort="data" totals={totals} alta
+            exportName={`painel_redes_${range.start}_a_${range.end}`} exportCols={EXPORTA} />
         </section>
       </div>
     </>

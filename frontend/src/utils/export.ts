@@ -62,7 +62,7 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-const LARGURA: Record<string, number> = { Data: 12, 'Título': 70, Link: 48, Colaboradores: 40 };
+const LARGURA: Record<string, number> = { Data: 12, 'Título': 70, Postagem: 70, Ementa: 70, Link: 48, Colaboradores: 40 };
 
 export async function xlsmBlob(t: Table) {
   const linha = (r: Cell[], ri: number, header = false) => `<row r="${ri}">${r.map((c, ci) => {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { logoDe } from '../data/redes';
 import { norm } from '../domain/format';
+import { downloadCsv, downloadXlsm, type Cell, type Table } from '../utils/export';
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
 
@@ -55,12 +56,53 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
   );
 }
 
-export interface Col<T> { id: string; label: string; num?: boolean; render: (r: T) => ReactNode; sort?: (r: T) => number | string | null }
+/** Botões de exportação comuns a todas as tabelas. A tabela só é montada no clique. */
+export function Exportar({ tabela, vazio }: { tabela: () => Table; vazio?: boolean }) {
+  const [gerando, setGerando] = useState(false);
+  const [erro, setErro] = useState('');
+  const exportar = async (tipo: 'csv' | 'xlsm') => {
+    setErro(''); setGerando(true);
+    try {
+      await new Promise((r) => setTimeout(r, 30)); // deixa o aviso aparecer antes do trabalho pesado
+      const t = tabela();
+      if (tipo === 'csv') downloadCsv(t); else await downloadXlsm(t);
+    } catch (e) {
+      setErro(`Não foi possível gerar o arquivo: ${(e as Error).message}`);
+    } finally { setGerando(false); }
+  };
+  return (
+    <span className="exportar">
+      <span className="small muted" role="status">{gerando ? 'Gerando arquivo…' : erro}</span>
+      <button type="button" className="btn sm" disabled={gerando || vazio} onClick={() => exportar('csv')}>Exportar CSV</button>
+      <button type="button" className="btn sm primary" disabled={gerando || vazio} onClick={() => exportar('xlsm')}>Exportar XLSM</button>
+    </span>
+  );
+}
 
-export function DataTable<T>({ rows, cols, rowKey, pageSize, defaultSort, totals }: { rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; pageSize: number; defaultSort: string; totals?: Record<string, ReactNode> }) {
+/** Rolagem contínua: desenha `lote` itens e acrescenta mais ao chegar perto do fim. Volta ao topo quando `chave` muda. */
+export function useRolagem(total: number, lote: number, chave: unknown) {
+  const [n, setN] = useState(lote);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { setN(lote); ref.current?.scrollTo(0, 0); }, [chave, lote]);
+  const onScroll = () => {
+    const el = ref.current;
+    if (el && n < total && el.scrollTop + el.clientHeight > el.scrollHeight - 600) setN(n + lote);
+  };
+  return { n, ref, onScroll };
+}
+
+export interface Col<T> { id: string; label: string; num?: boolean; centro?: boolean; render: (r: T) => ReactNode; sort?: (r: T) => number | string | null }
+
+interface TabelaProps<T> {
+  rows: T[]; cols: Col<T>[]; rowKey: (r: T) => string; defaultSort: string; totals?: Record<string, ReactNode>;
+  /** nome do arquivo e colunas exportadas (todas as linhas, na ordem da tela) */
+  exportName: string; exportCols: [string, (r: T) => Cell][];
+  /** campo extra na barra da tabela (ex.: busca) */
+  barra?: ReactNode; alta?: boolean;
+}
+
+export function DataTable<T>({ rows, cols, rowKey, defaultSort, totals, exportName, exportCols, barra, alta }: TabelaProps<T>) {
   const [sort, setSort] = useState({ id: defaultSort, desc: true });
-  const [page, setPage] = useState(0);
-  useEffect(() => setPage(0), [rows]);
   const sorted = useMemo(() => {
     const f = cols.find((c) => c.id === sort.id)?.sort;
     if (!f) return rows;
@@ -72,36 +114,32 @@ export function DataTable<T>({ rows, cols, rowKey, pageSize, defaultSort, totals
     });
     // cols é recriado a cada render; a ordem só depende das linhas e da coluna escolhida
   }, [rows, sort]); // eslint-disable-line
-  const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const shown = sorted.slice(page * pageSize, (page + 1) * pageSize);
+  const { n, ref, onScroll } = useRolagem(sorted.length, 100, sorted);
+  const classe = (c: Col<T>) => (c.num ? 'num' : c.centro ? 'centro' : '');
   return (
     <>
-      <div className="tbl-wrap">
+      <div className="tbl-barra">
+        {barra}
+        <span className="small muted">{sorted.length.toLocaleString('pt-BR')} {sorted.length === 1 ? 'linha' : 'linhas'}</span>
+        <Exportar vazio={!sorted.length} tabela={() => ({ name: exportName, headers: exportCols.map(([h]) => h), rows: sorted.map((r) => exportCols.map(([, f]) => f(r))) })} />
+      </div>
+      <div className={`tbl-wrap${alta ? ' alta' : ''}`} ref={ref} onScroll={onScroll} tabIndex={0}>
         <table className="tbl">
           <thead>
             <tr>{cols.map((c) => (
-              <th key={c.id} className={`${c.num ? 'num ' : ''}${c.sort ? 'sortable' : ''}`} aria-sort={sort.id === c.id ? (sort.desc ? 'descending' : 'ascending') : undefined}
+              <th key={c.id} className={`${classe(c)}${c.sort ? ' sortable' : ''}`} aria-sort={sort.id === c.id ? (sort.desc ? 'descending' : 'ascending') : undefined}
                 onClick={c.sort ? () => setSort((s) => ({ id: c.id, desc: s.id === c.id ? !s.desc : true })) : undefined}>
                 {c.label}{sort.id === c.id ? (sort.desc ? ' ↓' : ' ↑') : ''}
               </th>
             ))}</tr>
           </thead>
           <tbody>
-            {shown.map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.id} className={c.num ? 'num' : ''}>{c.render(r)}</td>)}</tr>)}
-            {!shown.length && <tr><td colSpan={cols.length}><Empty>Nenhum registro para os filtros selecionados.</Empty></td></tr>}
+            {sorted.slice(0, n).map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.id} className={classe(c)}>{c.render(r)}</td>)}</tr>)}
+            {!sorted.length && <tr><td colSpan={cols.length}><Empty>Nenhum registro para os filtros selecionados.</Empty></td></tr>}
           </tbody>
-          {totals && !!shown.length && <tfoot><tr>{cols.map((c, i) => <td key={c.id} className={c.num ? 'num' : ''}>{i === 0 ? 'Total' : totals[c.id]}</td>)}</tr></tfoot>}
+          {totals && !!sorted.length && <tfoot><tr>{cols.map((c, i) => <td key={c.id} className={classe(c)}>{i === 0 ? 'Total' : totals[c.id]}</td>)}</tr></tfoot>}
         </table>
       </div>
-      {sorted.length > pageSize && (
-        <div className="pager">
-          <span>{(page * pageSize + 1).toLocaleString('pt-BR')}–{Math.min(sorted.length, (page + 1) * pageSize).toLocaleString('pt-BR')} de {sorted.length.toLocaleString('pt-BR')}</span>
-          <span className="flex">
-            <button type="button" className="btn sm" disabled={page === 0} onClick={() => setPage(page - 1)}>← Anterior</button>
-            <button type="button" className="btn sm" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>Próxima →</button>
-          </span>
-        </div>
-      )}
     </>
   );
 }
