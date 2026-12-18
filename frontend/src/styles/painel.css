@@ -30,7 +30,7 @@ table.tbl tfoot td { font-weight: 800; border-top: 2px solid var(--ink); backgro
 .rank-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 800; flex: none; }
 .rk-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .rk-metrics small { display: block; font-size: 9px; font-weight: 800; text-transform: uppercase; }
-.rk-metrics b { display: block; text-align: center; background: #0e5a52; color: #fff; border-radius: 4px; padding: 4px; font-size: 13px; }
+.rk-metrics b { display: block; text-align: center; background: linear-gradient(180deg, #fff 0%, #dcefeb 100%); color: #0e5a52; border: 1px solid #b7cdd0; border-radius: 4px; padding: 3px 4px; font-size: 13px; }
 .rk-right { padding-left: 14px; display: grid; align-content: center; gap: 4px; min-width: 0; }
 .rk-about { font-size: 13px; line-height: 1.4; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .rk-meta { font-size: 12px; color: #2f5258; }
