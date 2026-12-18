@@ -120,6 +120,10 @@ def transformar(linhas: list[dict], inicio: str | None = None) -> dict:
                 p["tema"] = linha["tema"]
             if linha["prop_link"].startswith("http"):
                 p["link"] = linha["prop_link"]
+    lidas = len(linhas) - contas - multiplos  # linhas que deveriam ser publicações
+    if lidas and sem_data / lidas > config.LIMITE_SEM_DATA:
+        raise ValueError(f"{sem_data} de {lidas} linhas sem data/rede legível (limite {config.LIMITE_SEM_DATA:.0%}); "
+                         "a planilha mudou? Os dados publicados foram mantidos.")
     registros = sorted((r for _, r in posts.values()), key=lambda r: r["data"], reverse=True)
     if not registros:
         raise ValueError("Nenhuma publicação válida: a coluna de data ou de link mudou?")

@@ -1,0 +1,21 @@
+	# REDES CLASSIFICAÇÃO - início
+	# Painel em https://10.150.5.18/redes/ (pasta docs/ do repositório) e API local em 127.0.0.1:8095.
+	# A API só escuta em localhost; o botão "Atualizar agora" chama /redes/api/*.
+	redir /redes /redes/ 308
+
+	handle /redes/api/* {
+		uri strip_prefix /redes
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy 127.0.0.1:8095
+	}
+
+	handle /redes/* {
+		uri strip_prefix /redes
+		root * __DOCS__
+		# nomes de arquivo sem hash e JSONs que mudam a cada atualização: sempre revalidar
+		header Cache-Control "no-cache"
+		file_server
+	}
+	# REDES CLASSIFICAÇÃO - fim

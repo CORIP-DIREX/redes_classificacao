@@ -12,7 +12,7 @@ class ErroColeta(RuntimeError):
     """Falha de coleta com mensagem pronta para o usuário."""
 
 
-def _baixar() -> bytes:
+def _sessao():
     from google.auth.transport.requests import AuthorizedSession
     from google.oauth2.service_account import Credentials
 
@@ -21,7 +21,20 @@ def _baixar() -> bytes:
     credenciais = Credentials.from_service_account_file(
         str(config.CAMINHO_CREDENCIAIS), scopes=["https://www.googleapis.com/auth/drive.readonly"]
     )
-    with AuthorizedSession(credenciais) as sessao:
+    return AuthorizedSession(credenciais)
+
+
+def data_modificacao() -> str:
+    """Data da última edição da planilha (Drive files.get, só `modifiedTime`; escopo somente leitura)."""
+    with _sessao() as sessao:
+        r = sessao.get(config.URL_METADADOS.format(id=config.SPREADSHEET_ID),
+                       params={"fields": "modifiedTime", "supportsAllDrives": "true"}, timeout=(20, 60))
+    r.raise_for_status()
+    return r.json()["modifiedTime"]
+
+
+def _baixar() -> bytes:
+    with _sessao() as sessao:
         resposta = sessao.get(
             config.URL_EXPORTACAO.format(id=config.SPREADSHEET_ID),
             params={"format": "csv", "gid": config.GID_CONSOLIDADO},

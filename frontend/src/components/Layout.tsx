@@ -1,5 +1,6 @@
 import rodape from '../assets/rodape-camara.png';
 import { fmtDate, fmtInt } from '../domain/format';
+import type { useAtualizacao } from '../data/atualizar';
 import type { Dataset } from '../types';
 import { Modal } from './ui';
 
@@ -9,7 +10,8 @@ const TABS: { id: TabId; label: string; sub: string }[] = [
   { id: 'painel', label: 'Painel Redes', sub: 'Todas as publicações, collabs e exportação' },
 ];
 
-export function Cover({ ds }: { ds: Dataset }) {
+export function Cover({ ds, atualizacao }: { ds: Dataset; atualizacao: ReturnType<typeof useAtualizacao> }) {
+  const { disponivel, estado, erro, atualizarAgora } = atualizacao;
   return (
     <header className="cover">
       <div className="wrap cover-in">
@@ -17,6 +19,12 @@ export function Cover({ ds }: { ds: Dataset }) {
         <h1>Redes Sociais · Classificação</h1>
         <div className="cover-row">
           <span className="strip">Atualizado até {fmtDate(ds.fim)}<small>gerado em {new Date(ds.geradoEm).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></span>
+          {disponivel && (
+            <button type="button" className="btn dark" disabled={estado === 'atualizando'} onClick={() => void atualizarAgora()}>
+              {estado === 'atualizando' ? 'Atualizando…' : 'Atualizar agora'}
+            </button>
+          )}
+          {disponivel && estado === 'falhou' && <span className="demo-flag" role="alert" title={erro ?? ''}>Última atualização falhou; dados anteriores mantidos</span>}
         </div>
       </div>
     </header>

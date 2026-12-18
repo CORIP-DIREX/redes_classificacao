@@ -7,26 +7,41 @@ projeto irmão `..\dashboard_redes_sociais_test`; cartões de ranking inspirados
 
 ## Fluxo
 
-`main.py` (Prefect): `src/coleta.py` (CSV da aba `Consolidado`, somente leitura) → `src/transformacao.py` →
-`src/carga.py` (JSONs em `docs/dados/`) → `src/publicacao.py` (commit só de `docs/dados/`, `pull --rebase --autostash` e
-`push` na branch atual). O front (`frontend/`, React + TypeScript + Vite) é compilado para `docs/` e commitado junto.
-`docs/dados/` **é versionado** (o site publicado lê esses JSONs). **`python main.py` faz push de verdade**: ao testar,
-use `--sem-publicar`.
+`main.py` (Prefect): `src/coleta.py` (CSV da aba `Consolidado`, somente leitura) → `src/transformacao.py` (valida: coluna
+ausente ou >5% de linhas sem data derrubam a execução e **`docs/dados` anterior é mantido**) → `src/carga.py` (JSONs em
+`docs/dados/`, escrita atômica) → `src/publicacao.py` (**só com `PUBLICAR_GIT=1`**: commit só de `docs/dados/`,
+`pull --rebase --autostash` e `push`). O front (`frontend/`, React + TypeScript + Vite) é compilado para `docs/` e commitado.
+`docs/dados/` **é versionado** (o GitHub Pages lê esses JSONs). Com `PUBLICAR_GIT=1`, **`python main.py` faz push de
+verdade**: ao testar, use `--sem-publicar`.
+
+**Servidor (DC-402708, Caddy):** `deploy/CORIP-Redes.ps1` roda `main.py --agendar` (tarefa agendada `CORIP-Redes-<usuário>`):
+Prefect `.serve` a cada 15 min (`*/15`, America/Sao_Paulo) + API em `127.0.0.1:8095`. Cada execução consulta só o
+`modifiedTime` da planilha (Drive `files.get`) e pula se igual ao de `cache/estado.json` ("sem mudanças" no log).
+Trava `cache/atualizando.lock` impede execuções simultâneas. `src/api.py`: `GET /api/status` →
+`{estado: ocioso|atualizando|falhou, ultima_atualizacao, ultimo_erro}`; `POST /api/atualizar` → 202, força a coleta,
+no máx. 1 manual a cada 2 min. O Caddy publica `docs/` em `https://10.150.5.18/redes/` e encaminha `/redes/api/*`
+(`deploy/Caddyfile.redes.txt`). O botão "Atualizar agora" (`frontend/src/data/atualizar.ts`) some se a API não responde.
+Instalar/atualizar no servidor: `deploy/instalar-servidor.ps1`, `deploy/atualizar-codigo.ps1`.
 
 ## Comandos (PowerShell, na raiz do projeto)
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --sem-publicar             # lê a planilha e gera os dados (teste)
 .\.venv\Scripts\python.exe main.py --sem-publicar --do-cache  # reprocessa o último CSV (sem Google nem git)
-.\.venv\Scripts\python.exe main.py                              # gera os dados e publica (commit + push)
-.\.venv\Scripts\python.exe main.py --agendar                    # todo dia às 11:30, publicando
+.\.venv\Scripts\python.exe main.py --forcar                   # ignora a checagem de "planilha não mudou"
+$env:PUBLICAR_GIT = "1"; .\.venv\Scripts\python.exe main.py   # gera os dados e publica (commit + push)
+.\.venv\Scripts\python.exe main.py --agendar                  # a cada 15 min + API local (como no servidor)
 .\.venv\Scripts\python.exe -m pytest tests -q
 .\.venv\Scripts\python.exe -m http.server 8770 -d docs --bind 127.0.0.1
 $env:Path = "C:\Users\P_924875\tools\node;$env:Path"; npm --prefix frontend ci      # uma vez
 $env:Path = "C:\Users\P_924875\tools\node;$env:Path"; npm --prefix frontend run build
 ```
 
+Sem Prefect server local, defina `PREFECT_API_URL=http://127.0.0.1:4200/api` (o do servidor) ou o flow demora a subir um temporário.
 Credencial: `src/credentials.json`; sem ela, usa a do projeto irmão. Nunca versionar nem imprimir.
+
+Variáveis de ambiente: `PUBLICAR_GIT` (0), `LIMITE_SEM_DATA` (0.05), `INTERVALO_MANUAL_S` (120), `PORTA_API` (8095),
+`SPREADSHEET_ID`, `GID_CONSOLIDADO`, `CAMINHO_CREDENCIAIS`, `DATA_INICIO_DADOS`.
 
 ## Regras de negócio
 
