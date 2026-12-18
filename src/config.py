@@ -26,7 +26,7 @@ PUBLICAR_GIT = os.getenv("PUBLICAR_GIT", "0").strip().lower() in ("1", "true", "
 # Validação antes de gravar: acima dessa fração de linhas sem data/rede legível, nada é sobrescrito.
 LIMITE_SEM_DATA = float(os.getenv("LIMITE_SEM_DATA", "0.05"))
 
-# Estado da atualização incremental e API local (só 127.0.0.1; o Caddy faz o proxy de /redes/api/*).
+# Estado da atualização incremental e API local (só 127.0.0.1; o Caddy faz o proxy de /redes_classificacao/api/*).
 ARQUIVO_ESTADO = BASE_DIR / "cache" / "estado.json"
 ARQUIVO_TRAVA = BASE_DIR / "cache" / "atualizando.lock"
 INTERVALO_MANUAL_S = int(os.getenv("INTERVALO_MANUAL_S", "120"))

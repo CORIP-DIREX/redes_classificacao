@@ -1,4 +1,4 @@
-"""API local (só 127.0.0.1): o Caddy encaminha /redes/api/* para cá.
+"""API local (só 127.0.0.1): o Caddy encaminha /redes_classificacao/api/* para cá.
 
 GET  /api/status    -> {estado: ocioso|atualizando|falhou, ultima_atualizacao, ultimo_erro}
 POST /api/atualizar -> 202; dispara o flow (forçado) em segundo plano, se não houver execução em curso

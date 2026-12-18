@@ -71,5 +71,5 @@ if ((Test-Path $todos) -and !(Select-String -Path $todos -SimpleMatch 'CORIP-Red
     }
 }
 
-Write-Host "`nPronto. Painel: https://10.150.5.18/redes/   Status da API (no servidor): http://127.0.0.1:8095/api/status"
+Write-Host "`nPronto. Painel: https://10.150.5.18/redes_classificacao/   Status da API (no servidor): http://127.0.0.1:8095/api/status"
 Write-Host "Log: $RepoDir\logs\redes.log   Tarefa: $nome   (a porta 443 já está liberada; a API não é exposta)"

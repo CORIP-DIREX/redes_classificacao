@@ -19,7 +19,7 @@ Prefect `.serve` a cada 15 min (`*/15`, America/Sao_Paulo) + API em `127.0.0.1:8
 `modifiedTime` da planilha (Drive `files.get`) e pula se igual ao de `cache/estado.json` ("sem mudanças" no log).
 Trava `cache/atualizando.lock` impede execuções simultâneas. `src/api.py`: `GET /api/status` →
 `{estado: ocioso|atualizando|falhou, ultima_atualizacao, ultimo_erro}`; `POST /api/atualizar` → 202, força a coleta,
-no máx. 1 manual a cada 2 min. O Caddy publica `docs/` em `https://10.150.5.18/redes/` e encaminha `/redes/api/*`
+no máx. 1 manual a cada 2 min. O Caddy publica `docs/` em `https://10.150.5.18/redes_classificacao/` e encaminha `/redes_classificacao/api/*`
 (`deploy/Caddyfile.redes.txt`). O botão "Atualizar agora" (`frontend/src/data/atualizar.ts`) some se a API não responde.
 Instalar/atualizar no servidor: `deploy/instalar-servidor.ps1`, `deploy/atualizar-codigo.ps1`.
 
