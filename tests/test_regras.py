@@ -41,3 +41,32 @@ def test_proposta_multiplos_fica_de_fora():
     assert [p["proposta"] for p in dados["posts"]] == ["PL 1/2026"]
     assert list(dados["propostas"]) == ["PL 1/2026"]
     assert dados["relatorio"]["multiplos"] == 1
+
+
+def test_publicacao_commita_so_docs_dados_e_envia(tmp_path, monkeypatch):
+    import subprocess
+
+    from src import config, publicacao
+
+    def git(cwd, *a):
+        return subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+    remoto, local = tmp_path / "remoto.git", tmp_path / "local"
+    git(tmp_path, "init", "--bare", "-b", "main", str(remoto))
+    git(tmp_path, "clone", str(remoto), str(local))
+    for k, v in (("user.name", "t"), ("user.email", "t@t")):
+        git(local, "config", k, v)
+    (local / "docs" / "dados").mkdir(parents=True)
+    (local / "docs" / "dados" / "a.json").write_text("{}")
+    (local / "outro.txt").write_text("1")
+    git(local, "add", "-A"); git(local, "commit", "-m", "base"); git(local, "push", "-u", "origin", "HEAD:main")
+    monkeypatch.setattr(config, "BASE_DIR", local)
+
+    assert publicacao.publicar_dados_git.fn() is False          # nada mudou
+    (local / "docs" / "dados" / "a.json").write_text('{"x":1}')
+    (local / "docs" / "dados" / "novo.json").write_text("{}")   # arquivo novo também entra
+    (local / "outro.txt").write_text("2")                        # fora de docs/dados: não entra
+    assert publicacao.publicar_dados_git.fn() is True
+    assert git(remoto, "show", "main:docs/dados/novo.json") == "{}"
+    assert git(remoto, "show", "main:outro.txt") == "1"
+    assert git(local, "status", "--short") == "M outro.txt"

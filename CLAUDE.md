@@ -8,15 +8,18 @@ projeto irmão `..\dashboard_redes_sociais_test`; cartões de ranking inspirados
 ## Fluxo
 
 `main.py` (Prefect): `src/coleta.py` (CSV da aba `Consolidado`, somente leitura) → `src/transformacao.py` →
-`src/carga.py` (JSONs em `docs/dados/`). O front (`frontend/`, React + TypeScript + Vite) é compilado para `docs/`.
-Não há publicação automática: `docs/` é servido localmente. `docs/dados/` não é versionado.
+`src/carga.py` (JSONs em `docs/dados/`) → `src/publicacao.py` (commit só de `docs/dados/`, `pull --rebase --autostash` e
+`push` na branch atual). O front (`frontend/`, React + TypeScript + Vite) é compilado para `docs/` e commitado junto.
+`docs/dados/` **é versionado** (o site publicado lê esses JSONs). **`python main.py` faz push de verdade**: ao testar,
+use `--sem-publicar`.
 
 ## Comandos (PowerShell, na raiz do projeto)
 
 ```powershell
-.\.venv\Scripts\python.exe main.py              # lê a planilha e gera os dados
-.\.venv\Scripts\python.exe main.py --do-cache   # reprocessa o último CSV (sem Google)
-.\.venv\Scripts\python.exe main.py --agendar    # todo dia às 11:30
+.\.venv\Scripts\python.exe main.py --sem-publicar             # lê a planilha e gera os dados (teste)
+.\.venv\Scripts\python.exe main.py --sem-publicar --do-cache  # reprocessa o último CSV (sem Google nem git)
+.\.venv\Scripts\python.exe main.py                              # gera os dados e publica (commit + push)
+.\.venv\Scripts\python.exe main.py --agendar                    # todo dia às 11:30, publicando
 .\.venv\Scripts\python.exe -m pytest tests -q
 .\.venv\Scripts\python.exe -m http.server 8770 -d docs --bind 127.0.0.1
 $env:Path = "C:\Users\P_924875\tools\node;$env:Path"; npm --prefix frontend ci      # uma vez
