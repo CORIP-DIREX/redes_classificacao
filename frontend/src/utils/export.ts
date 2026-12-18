@@ -1,4 +1,4 @@
-/** Exportação CSV e XLSM (pasta de trabalho habilitada para macro, sem macros), sem dependências. */
+/** Exportação CSV e XLSX, sem dependências. */
 export type Cell = string | number | null | { date: string };
 export interface Table { name: string; headers: string[]; rows: Cell[][] }
 
@@ -25,7 +25,7 @@ export function csvBlob(t: Table) {
 }
 export const downloadCsv = (t: Table) => download(csvBlob(t), `${t.name}.csv`);
 
-/* ---------- XLSM ---------- */
+/* ---------- XLSX ---------- */
 const crcTable = Uint32Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 const enc = new TextEncoder();
@@ -64,7 +64,7 @@ const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships
 
 const LARGURA: Record<string, number> = { Data: 12, 'Título': 70, Postagem: 70, Ementa: 70, Link: 48, Colaboradores: 40 };
 
-export async function xlsmBlob(t: Table) {
+export async function xlsxBlob(t: Table) {
   const linha = (r: Cell[], ri: number, header = false) => `<row r="${ri}">${r.map((c, ci) => {
     if (c === null || c === '') return '';
     const ref = `r="${colName(ci)}${ri}"`;
@@ -81,13 +81,13 @@ export async function xlsmBlob(t: Table) {
   const x = (name: string, s: string) => ({ name, data: enc.encode(HEAD + s) });
   const aba = esc(t.name.replace(/[\\/?*[\]:]/g, ' ').slice(0, 31));
   const parts = await zip([
-    x('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.ms-excel.sheet.macroEnabled.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
+    x('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'),
     x('_rels/.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
     x('xl/workbook.xml', `<workbook ${NS} xmlns:r="${REL}"><sheets><sheet name="${aba}" sheetId="1" r:id="rId1"/></sheets></workbook>`),
     x('xl/_rels/workbook.xml.rels', `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${REL}/styles" Target="styles.xml"/></Relationships>`),
     x('xl/styles.xml', `<styleSheet ${NS}><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" numFmtId="14" applyNumberFormat="1"/><xf xfId="0" fontId="1" applyFont="1"/></cellXfs></styleSheet>`),
     { name: 'xl/worksheets/sheet1.xml', data: sheet },
   ]);
-  return new Blob(parts, { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' });
+  return new Blob(parts, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-export const downloadXlsm = async (t: Table) => download(await xlsmBlob(t), `${t.name}.xlsm`);
+export const downloadXlsx = async (t: Table) => download(await xlsxBlob(t), `${t.name}.xlsx`);

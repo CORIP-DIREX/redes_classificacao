@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { logoDe } from '../data/redes';
 import { norm } from '../domain/format';
-import { downloadCsv, downloadXlsm, type Cell, type Table } from '../utils/export';
+import { downloadCsv, downloadXlsx, type Cell, type Table } from '../utils/export';
 
 export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>;
 
@@ -60,12 +60,12 @@ export function MultiSelect({ label, options, value, onChange, allLabel = 'Todos
 export function Exportar({ tabela, vazio }: { tabela: () => Table; vazio?: boolean }) {
   const [gerando, setGerando] = useState(false);
   const [erro, setErro] = useState('');
-  const exportar = async (tipo: 'csv' | 'xlsm') => {
+  const exportar = async (tipo: 'csv' | 'xlsx') => {
     setErro(''); setGerando(true);
     try {
       await new Promise((r) => setTimeout(r, 30)); // deixa o aviso aparecer antes do trabalho pesado
       const t = tabela();
-      if (tipo === 'csv') downloadCsv(t); else await downloadXlsm(t);
+      if (tipo === 'csv') downloadCsv(t); else await downloadXlsx(t);
     } catch (e) {
       setErro(`Não foi possível gerar o arquivo: ${(e as Error).message}`);
     } finally { setGerando(false); }
@@ -74,7 +74,7 @@ export function Exportar({ tabela, vazio }: { tabela: () => Table; vazio?: boole
     <span className="exportar">
       <span className="small muted" role="status">{gerando ? 'Gerando arquivo…' : erro}</span>
       <button type="button" className="btn sm" disabled={gerando || vazio} onClick={() => exportar('csv')}>Exportar CSV</button>
-      <button type="button" className="btn sm primary" disabled={gerando || vazio} onClick={() => exportar('xlsm')}>Exportar XLSM</button>
+      <button type="button" className="btn sm primary" disabled={gerando || vazio} onClick={() => exportar('xlsx')}>Exportar XLSX</button>
     </span>
   );
 }

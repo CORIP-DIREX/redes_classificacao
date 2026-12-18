@@ -3,7 +3,8 @@ import { ordenarRedes } from '../data/redes';
 import { fmtDate, fmtInt } from '../domain/format';
 import { extremos, interacoes, porProposta, soma, titulo, urlDe } from '../domain/metrics';
 import type { Dataset, Post } from '../types';
-import { Empty, Logo, Segmented } from './ui';
+import type { Cell, Table } from '../utils/export';
+import { Empty, Exportar, Logo, Segmented } from './ui';
 
 type Valores = Record<'curtidas' | 'comentarios' | 'compartilhamentos' | 'interacoes' | 'visualizacoes', number | null>;
 
@@ -47,7 +48,7 @@ const Card = ({ item, pos }: { item: Item; pos: number }) => (
 );
 
 /** Rankings +5 / −5 por rede, a partir do desenho dos cartões do Câmara nas Redes. `posts` já vem filtrado. */
-export function Rankings({ ds, posts }: { ds: Dataset; posts: Post[] }) {
+export function Rankings({ ds, posts, recorte }: { ds: Dataset; posts: Post[]; recorte: string }) {
   const redes = useMemo(() => ordenarRedes([...new Set(posts.map((p) => p.rede))]), [posts]);
   const [escolhida, setEscolhida] = useState('Instagram');
   const [modo, setModo] = useState<'proposta' | 'postagem'>('proposta');
@@ -73,6 +74,17 @@ export function Rankings({ ds, posts }: { ds: Dataset; posts: Post[] }) {
     return extremos(itens, (i) => i.valores.interacoes, (i) => i.valores.visualizacoes);
   }, [posts, rede, modo, ds]);
 
+  /** exporta o que está na tela: as duas listas da rede e do modo escolhidos, com todas as métricas */
+  const tabela = (): Table => ({
+    name: `ranking_${rede}_${modo === 'proposta' ? 'por_proposta' : 'por_postagem'}_${recorte}`.toLowerCase().replace(/\s+/g, '_'),
+    headers: ['Ranking', 'Posição', 'Rede', 'Proposta', modo === 'proposta' ? 'Ementa' : 'Postagem', modo === 'proposta' ? 'Tema · publicações' : 'Data · tipo de mídia',
+      'Curtidas', 'Comentários', 'Compartilhamentos', 'Interações', 'Visualizações', 'Ficha de tramitação', 'Link da publicação'],
+    rows: ([['5 com mais interações', mais], ['5 com menos interações', menos]] as const).flatMap(([nome, lista]) => lista.map((i, n): Cell[] => [
+      nome, n + 1, rede, i.titulo, i.sobre, i.meta, i.valores.curtidas, i.valores.comentarios, i.valores.compartilhamentos,
+      i.valores.interacoes, i.valores.visualizacoes, i.ficha, i.post?.url ?? null,
+    ])),
+  });
+
   return (
     <section>
       <div className="sec-h"><h2>Rankings por rede</h2></div>
@@ -86,7 +98,10 @@ export function Rankings({ ds, posts }: { ds: Dataset; posts: Post[] }) {
                 </button>
               ))}
             </div>
-            <Segmented value={modo} label="Ranking de" options={[{ id: 'proposta', label: 'Por proposta' }, { id: 'postagem', label: 'Por postagem' }]} onChange={setModo} />
+            <div className="rk-ferramentas">
+              <Segmented value={modo} label="Ranking de" options={[{ id: 'proposta', label: 'Por proposta' }, { id: 'postagem', label: 'Por postagem' }]} onChange={setModo} />
+              <Exportar tabela={tabela} vazio={!mais.length && !menos.length} />
+            </div>
           </div>
           <div className="rk-cols">
             {([['5 com mais interações', mais], ['5 com menos interações', menos]] as const).map(([nome, lista]) => (

@@ -115,3 +115,4 @@ table.tbl th.centro, table.tbl td.centro { text-align: center; }
   .rk-col, .rk-col .rk-list { grid-row: auto; grid-template-rows: none; }
   .rk-about { min-height: 0; }
 }
+.rk-ferramentas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }

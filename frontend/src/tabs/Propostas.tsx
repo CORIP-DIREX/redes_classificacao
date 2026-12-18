@@ -131,7 +131,7 @@ export function Propostas({ ds, range, setRange, filtros, setFiltros, onClear }:
             ]} />
         </section>
 
-        <Rankings ds={ds} posts={posts} />
+        <Rankings ds={ds} posts={posts} recorte={recorte} />
       </div>
     </>
   );
